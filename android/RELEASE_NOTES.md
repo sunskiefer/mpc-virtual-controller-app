@@ -1,4 +1,4 @@
-**Test version for Android tablets.**
+**The Force's whole panel on an Android tablet, over your own Wi-Fi.**
 
 - **Connects like Akai's viewer:** the address (or **Find my Force**) and the Remote Screen password, once. No SSH key file any more.
 - **Screen and touch work on stock machines too:** any Force or MPC with Remote Screen on, 3.10.1 or later.
@@ -8,4 +8,4 @@
 
 Everything else is as in 1.0.6: all buttons and pads on page 1, the Force's screen with Q-Links, data knob and slider on page 2, and the volume buttons turn the page.
 
-Tested on emulated tablets (Android 9, 13 and 14) with a stand-in Force, and the login against a real SSH server. **Not yet confirmed on a real tablet with a real Force.** Needs Android 8 or later.
+**Tested on a real Force** (modded firmware) with a real Android tablet. Stock machines (screen and touch only) have so far been tested only with a stand-in. Needs Android 8 or later.

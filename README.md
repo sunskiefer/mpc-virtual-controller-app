@@ -1,7 +1,7 @@
 # mpc-virtual-controller-app
 View your akai force or mpc on a tablet/phone (optimised for tablets).
 
-**Force Virtual Controller for Android 1.0.7** (test version): the Akai Force's whole panel on an Android tablet, over your own Wi-Fi. Made for the Force; other MPCs get the screen and touch.
+**Force Virtual Controller for Android 1.0.7**: the Akai Force's whole panel on an Android tablet, over your own Wi-Fi. Made for the Force; other MPCs get the screen and touch.
 
 ![Page 1: buttons and pads](media/page-1-buttons-and-pads.jpg)
 ![Page 2: the Force's screen, Q-Links, data knob and slider](media/page-2-screen-and-knobs.jpg)
@@ -32,7 +32,9 @@ Akai's Remote Screen carries only the screen and touch. The buttons need a small
 The app talks to your Force and to nothing else. It accepts only local addresses, uses only Wi-Fi (or a cable), never mobile data, and has no ads, statistics, crash reports or update checks. Your Force's address and password stay on the tablet and are left out of Android's backup.
 
 ## Tested
-On emulated tablets (Android 9, 13 and 14; 2560 x 1600 and 1920 x 1200) against a stand-in Force: every control, several fingers, the screen, first-time setup, reconnecting, and that nothing leaves the local network. The login was also tested against a real OpenSSH server. **Not yet confirmed on a real tablet with a real Force.**
+**On a real Force** (modded firmware) with a real Android tablet: everything works.
+
+Also on emulated tablets (Android 9, 13 and 14; 2560 x 1600 and 1920 x 1200) against a stand-in Force, including that nothing leaves the local network. Stock machines (screen and touch only) have so far been tested only with the stand-in.
 
 Needs Android 8 or later.
 
