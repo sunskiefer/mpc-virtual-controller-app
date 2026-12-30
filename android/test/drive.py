@@ -49,6 +49,8 @@ def tap(text, s=30):
         if not m: return False
         a = list(map(int, m.groups()[1:])); adb("input tap %d %d" % ((a[0] + a[2]) // 2, (a[1] + a[3]) // 2)); return True
     ok = wait(go, s); check("tapped '%s'" % text, ok); return ok
+def typed(t):   # the keyboard slides in and moves the box: wait for it before typing and before OK
+    time.sleep(2.5); adb("input text " + t); time.sleep(1.5); tap("OK")
 def early():
     if crashed(): check("no crash", False, sh("adb", "logcat", "-d", "-b", "crash").decode("utf-8", "replace")[-2500:]); print("RESULT crashed"); srv.kill(); sys.exit(1)
 def crashed(): return P in sh("adb", "logcat", "-d", "-b", "crash").decode("utf-8", "replace")
@@ -138,7 +140,7 @@ if dev:
 
 # --- MPE under the pads
 mpe = lambda: [e[2:] for e in log("mpe") if e[2] not in ("hello", "bye")]
-check("MPE is off until it is switched on: the pads sent nothing extra", not mpe() and any(e[2] == "hello" for e in log("mpe")), mpe()[:5])
+check("MPE is off until it is switched on: the pads sent nothing extra", mpe() == [[4, 0, 0, 0, 0]] and any(e[2] == "hello" for e in log("mpe")), mpe()[:5])
 at = lambda x, y: adb("input tap %d %d" % (X(x), Y(y)))
 if dev:
     n = len(paths()); fing([(0, "SHIFT")]); fing([(1, "LEFT")]); fing([(1, None)]); fing([(0, None)]); time.sleep(1); g = [p.split("name=")[1] for p in paths()[n:]]
@@ -148,6 +150,7 @@ if dev:
     at(1710, 1330); time.sleep(.6); check("GOES DOWN", mpe()[-1:] == [[1, 1, 1, 75, 1]], mpe()[-3:]); at(1206, 1330); at(1290 + 890 * .4, 1210); time.sleep(.6); check("HOW FAR 40 %", mpe()[-1:] == [[1, 1, 1, 40, 0]], mpe()[-3:])
     q = len(mpe()); at(966 + 504 + 240, 200 + 176 + 80); time.sleep(.6); check("a target this patch does not have cannot be picked", len(mpe()) == q, mpe()[q:])
     at(150, 770); time.sleep(.6); at(1206 + 1008, 280); time.sleep(.6); check("MAP left side: RESONANCE", mpe()[-1:] == [[1, 0, 2, 75, 0]], mpe()[-3:]); png("mpe-mapped")
+    at(450, 1445); time.sleep(.6); check("RECORD TO MIDI TRACK on", [4, 1, 0, 0, 0] in mpe()[-2:], mpe()[-3:]); at(450, 1445); time.sleep(.6); check("and off", [4, 0, 0, 0, 0] in mpe()[-2:], mpe()[-3:])
     check("no button was pressed on the Force meanwhile", len(paths()) == n, paths()[n:]); at(2350, 1466); time.sleep(.6)
     def drag(name, dx, dy, shot=None):
         m0, h0 = len(mpe()), len(paths()); a, b = mid[name]; adb("input swipe %d %d %d %d 500" % (a, b, a + round(dx * k), b + round(dy * k))); time.sleep(.6)
@@ -189,18 +192,18 @@ serve("beside"); forces(F, 0); launch(); check("MockbaMod Force: add-in started 
 f = {os.path.basename(e[2]).replace(".new", ""): e[4] for e in log("file")}; check("its files are the released ones", f.get("mpc_remote_addin.so") == "ba1a790cda863841867b3ed5b9e68598" and f.get("usbmon_reader") == "4aca497c9828ca3e8ad818bcaefe0761", f); check("nothing installed", not log("install"))
 adb("input keyevent 24"); a, b, w, h = p2["slot"]; adb("input tap %d %d" % (X(a + 60), Y(b + 10))); check("the slider works on an add-in without /cc", wait(lambda: any(p.startswith("/set?name=CROSSFADER") for p in paths()), 10), paths())
 serve("inside", "pass"); forces([dict(F[0], hostKey="")], 0); launch(); check("a machine with a password is asked for once", wait(lambda: "root password" in ui(), 60)); png("password")
-adb("input text wrong1"); tap("OK"); check("a wrong password is asked again", wait(lambda: "was not right" in ui(), 30)); adb("input text secret1"); tap("OK"); check("the right one connects", wait(lambda: log("ready"), 40))
+typed("wrong1"); check("a wrong password is asked again", wait(lambda: "was not right" in ui(), 30)); typed("secret1"); check("the right one connects", wait(lambda: log("ready"), 40))
 n = len(log("ready")); adb("am force-stop " + P); launch(); check("and it is remembered", wait(lambda: len(log("ready")) > n, 40) and "root password" not in ui())
 # --- a stock machine that only has Akai's Remote Screen: address + the viewer's password, nothing else
 def good(): return any(e[2] for e in log("screen-login"))
 serve("viewer", viewpw="ABCD2345"); forces([dict(F[0], hostKey="")], 0); launch(); check("asks only for the Remote Screen password", wait(lambda: "Remote Screen password" in ui(), 40)); png("viewer-password")
-adb("input text WRONG234"); tap("OK"); check("a wrong one is asked again", wait(lambda: "was not right" in ui(), 30)); adb("input text ABCD2345"); tap("OK"); check("then the screen connects, as in Akai's viewer", wait(good, 30)); time.sleep(6); im = png("viewer")
+typed("WRONG234"); check("a wrong one is asked again", wait(lambda: "was not right" in ui(), 30)); typed("ABCD2345"); check("then the screen connects, as in Akai's viewer", wait(good, 30)); time.sleep(6); im = png("viewer")
 s = p2["screen"]; shot = im.crop((X(s[0]), Y(s[1]), X(s[0] + s[2]), Y(s[1] + s[3]))).resize((64, 40)); d = sum(abs(a - b) for u, v in zip(ref.getdata(), shot.getdata()) for a, b in zip(u, v)) / (64 * 40 * 3); check("it turns to the working screen by itself, nothing in front of it", d < 8, d)
 n = len(log("touch")); adb("input tap %d %d" % (X(s[0] + s[2] / 4), Y(s[1] + s[3] / 2))); check("touch works on it", wait(lambda: len(log("touch")) >= n + 2, 10))
 adb("input keyevent 24"); time.sleep(1); png("viewer-page1"); m = len(log("screen-login")); adb("am force-stop " + P); launch(); check("the password is remembered", wait(lambda: len(log("screen-login")) > m and log("screen-login")[-1][2], 40))
 if NEAR: forces([], -1); launch(); time.sleep(6); tap("Find my Force"); check("Find my Force finds a stock machine too", wait(lambda: "1 Force found" in ui(), 150)); tap("OK")
 # the usual case with a viewer password as well: one question, then screen and buttons
-serve("inside", viewpw="ABCD2345"); forces([dict(F[0], hostKey="")], 0); launch(); check("one question...", wait(lambda: "Remote Screen password" in ui(), 40)); adb("input text ABCD2345"); tap("OK"); check("...then screen and buttons both work", wait(lambda: good() and log("ready"), 40)); time.sleep(2)
+serve("inside", viewpw="ABCD2345"); forces([dict(F[0], hostKey="")], 0); launch(); check("one question...", wait(lambda: "Remote Screen password" in ui(), 40)); typed("ABCD2345"); check("...then screen and buttons both work", wait(lambda: good() and log("ready"), 40)); time.sleep(2)
 adb("input swipe %d %d %d %d 80" % (mid["PLAY"] * 2)); check("PLAY reaches it", wait(lambda: any("name=PLAY" in p for p in paths()), 10), paths())
 serve("force2"); forces([dict(F[0], name="Force 2")], 0); launch(); check("Force 2 connects", wait(lambda: log("ready"), 60)); time.sleep(5); png("force2")
 if dev:

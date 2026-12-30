@@ -37,7 +37,9 @@ final class Mpe {
     /** kind 0 pitch (14 bit), 1 slide, 2 pressure. Only the newest position waits, so a fast finger never lags. */
     void move(int n, int kind, int v) { synchronized (lock) { if (move[n][kind] == v) return; move[n][kind] = v; moved = true; lock.notifyAll(); } }
     void set(boolean on) { store.mpe = on; store.save(); mode(); }
-    private void mode() { put(0xB0, 101, 0, 0xB0, 100, 6, 0xB0, 6, store.mpe ? 15 : 0); }
+    /** The pads' notes and movements also go to MPC as the MIDI input "MPE Pads", to be recorded on a MIDI track. */
+    void rec(boolean on) { store.rec = on; store.save(); mode(); }
+    private void mode() { put(0xF0, 0x7D, 4, store.rec ? 1 : 0, 0, 0, 0, 0xF7); put(0xB0, 101, 0, 0xB0, 100, 6, 0xB0, 6, store.mpe ? 15 : 0); }
     void map(int s) { int[] m = side[s]; put(0xF0, 0x7D, 1, s, m[0], m[1], m[2], 0xF7); }
 
     void run(Ssh s) {                                       // one per login; ends with it

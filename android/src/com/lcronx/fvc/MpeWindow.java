@@ -9,7 +9,7 @@ final class MpeWindow {
     private final PanelView v; private final Paint tx, ln; private int side = 1; private boolean sliding;
     private static final int OR = 0xFFFF9228, GREEN = 0xFF3CFF6E, DARK = 0xFF141416, INK = 0xFF0F0F0F;
     private final RectF on = new RectF(90, 60, 440, 220), off = new RectF(460, 60, 810, 220), pad = new RectF(90, 560, 810, 980),
-        less = new RectF(90, 1120, 290, 1280), more = new RectF(610, 1120, 810, 1280), box = new RectF(920, 60, 2500, 1540), track = new RectF(1290, 1190, 2180, 1230), done = new RectF(1974, 1420, 2454, 1520);
+        less = new RectF(90, 1120, 290, 1280), more = new RectF(610, 1120, 810, 1280), box = new RectF(920, 60, 2500, 1540), track = new RectF(1290, 1190, 2180, 1230), rec = new RectF(90, 1370, 810, 1520), done = new RectF(1974, 1420, 2454, 1520);
     MpeWindow(PanelView v, Paint tx, Paint ln) { this.v = v; this.tx = tx; this.ln = ln; }
 
     private RectF tile(int i) { float x = 966 + i % 3 * 504, y = 200 + i / 3 * 176; return new RectF(x, y, x + 480, y + 160); }
@@ -37,8 +37,7 @@ final class MpeWindow {
         for (int i = 0; i < 2; i++) { String n = name(m.side[i][0]); String[] w = n.split(" "); float x = i == 0 ? (pad.left + a) / 2 : (b + pad.right) / 2;
             float q = 60; for (String k : w) q = Math.min(q, v.fit(k, a - pad.left - 24, 60)); for (int k = 0; k < w.length; k++) text(c, w[k], x, pad.centerY() + (k - (w.length - 1) / 2f) * q * 1.15f, q, INK, Paint.Align.CENTER); }
         text(c, "PITCH BEND", 450, 1070, 50, 0xFFFFFFFF, Paint.Align.CENTER); button(c, less, "\u2212", false, OR, true); button(c, more, "+", false, OR, true); text(c, "\u00b1 " + st.bend, 450, 1200, 90, 0xFFFFFFFF, Paint.Align.CENTER);
-        text(c, "MIDDLE: NOTE AND AFTERTOUCH", 450, 1390, v.fit("MIDDLE: NOTE AND AFTERTOUCH", 720, 50), 0xFFB9B8B2, Paint.Align.CENTER);
-        text(c, "A DIAGONAL DOES BOTH", 450, 1460, v.fit("MIDDLE: NOTE AND AFTERTOUCH", 720, 50), 0xFFB9B8B2, Paint.Align.CENTER);
+        button(c, rec, st.rec ? "RECORD TO MIDI TRACK: ON" : "RECORD TO MIDI TRACK: OFF", st.rec, 0xFFFF5A46, true);
         box(c, box, 0xFF2C2C2F, OR);
         text(c, side == 1 ? "RIGHT SIDE MOVES" : "LEFT SIDE MOVES", 976, 130, 68, 0xFFFFFFFF, Paint.Align.LEFT);
         for (int i = 0; i < Mpe.SHOWN.length; i++) { int n = Mpe.SHOWN[i]; button(c, tile(i), Mpe.NAME[n], s[0] == n, GREEN, n == 0 || m.can[n]); }
@@ -63,6 +62,7 @@ final class MpeWindow {
         if (a != MotionEvent.ACTION_DOWN && a != MotionEvent.ACTION_POINTER_DOWN) return a == MotionEvent.ACTION_MOVE && !v.touching();
         if (on.contains(x, y)) m.set(true);
         else if (off.contains(x, y)) m.set(false);
+        else if (rec.contains(x, y)) m.rec(!st.rec);
         else if (pad.contains(x, y)) { if (x < pad.left + pad.width() * .31f) side = 0; else if (x > pad.left + pad.width() * .69f) side = 1; }
         else if (less.contains(x, y) || more.contains(x, y)) {
             int i = 0; while (i < Mpe.BENDS.length - 1 && Mpe.BENDS[i] < st.bend) i++;
