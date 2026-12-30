@@ -27,10 +27,10 @@ final class Finder {
     }
 
     /** A quick look at every address, then, if nothing was found, a slower one (hotspots drop a burst of knocks). */
-    static List<Hit> find(String keyFile, String pass, Progress p) {
+    static List<Hit> find(String keyFile, String pass, Progress p, boolean twice) {
         List<String> all = addresses();
         List<Hit> hits = look(all, keyFile, pass, p, 32, 1200, 0, all.size() * 2);
-        if (hits.isEmpty() && !p.stopped()) hits = look(all, keyFile, pass, p, 12, 1800, all.size(), all.size() * 2);
+        if (twice && hits.isEmpty() && !p.stopped()) hits = look(all, keyFile, pass, p, 12, 1800, all.size(), all.size() * 2);
         return hits;
     }
 
@@ -53,7 +53,7 @@ final class Finder {
         return new ArrayList<>(hits);
     }
 
-    private static boolean open(String h, int port, int ms) { try (Socket s = Net.connect(h, port, ms)) { return true; } catch (java.io.IOException e) { return false; } }
+    static boolean open(String h, int port, int ms) { try (Socket s = Net.connect(h, port, ms)) { return true; } catch (java.io.IOException e) { return false; } }
     /** A machine that only shares its screen (Akai's Remote Screen): a stock MPC or Force. */
     private static Hit viewer(String host) { Hit h = new Hit(); h.host = host; h.hostKey = ""; h.kind = "MPC or Force"; h.locked = true; return h; }
 

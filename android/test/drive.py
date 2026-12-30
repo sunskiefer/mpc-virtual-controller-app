@@ -145,9 +145,9 @@ F = [{"name": "Force", "host": "10.0.2.2", "hostKey": FP, "screenPw": ""}]
 serve("beside"); forces(F, 0); launch(); check("MockbaMod Force: add-in started beside MPC", wait(lambda: log("start") and log("ready"), 60)); time.sleep(4)
 f = {os.path.basename(e[2]).replace(".new", ""): e[4] for e in log("file")}; check("its files are the released ones", f.get("mpc_remote_addin.so") == "ba1a790cda863841867b3ed5b9e68598" and f.get("usbmon_reader") == "4aca497c9828ca3e8ad818bcaefe0761", f); check("nothing installed", not log("install"))
 adb("input keyevent 24"); a, b, w, h = p2["slot"]; adb("input tap %d %d" % (X(a + 60), Y(b + 10))); check("the slider works on an add-in without /cc", wait(lambda: any(p.startswith("/set?name=CROSSFADER") for p in paths()), 10), paths())
-serve("inside", "pass"); forces([dict(F[0], hostKey="")], 0); launch(); check("a machine with a password is asked for once", wait(lambda: "asks for its password" in ui(), 60)); png("password")
+serve("inside", "pass"); forces([dict(F[0], hostKey="")], 0); launch(); check("a machine with a password is asked for once", wait(lambda: "root password" in ui(), 60)); png("password")
 adb("input text wrong1"); tap("OK"); check("a wrong password is asked again", wait(lambda: "was not right" in ui(), 30)); adb("input text secret1"); tap("OK"); check("the right one connects", wait(lambda: log("ready"), 40))
-n = len(log("ready")); adb("am force-stop " + P); launch(); check("and it is remembered", wait(lambda: len(log("ready")) > n, 40) and "asks for its password" not in ui())
+n = len(log("ready")); adb("am force-stop " + P); launch(); check("and it is remembered", wait(lambda: len(log("ready")) > n, 40) and "root password" not in ui())
 # --- a stock machine that only has Akai's Remote Screen: address + the viewer's password, nothing else
 def good(): return any(e[2] for e in log("screen-login"))
 serve("viewer", viewpw="ABCD2345"); forces([dict(F[0], hostKey="")], 0); launch(); check("asks only for the Remote Screen password", wait(lambda: "Remote Screen password" in ui(), 40)); png("viewer-password")

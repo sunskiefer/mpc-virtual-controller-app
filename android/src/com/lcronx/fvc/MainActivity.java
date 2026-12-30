@@ -198,7 +198,7 @@ public final class MainActivity extends Activity implements Link.Ui {
         Link.go("find", new Runnable() { public void run() {
             final List<Finder.Hit> hits = Finder.find(store.keyPath(), store.passphrase, new Finder.Progress() {
                 public void at(final int n, final int all) { if (n % 8 == 0) h.post(new Runnable() { public void run() { if (d.isShowing()) d.setMessage("Looking on this Wi-Fi...  " + n * 100 / Math.max(1, all) + "%"); } }); }
-                public boolean stopped() { return !searching; } });
+                public boolean stopped() { return !searching; } }, true);
             h.post(new Runnable() { public void run() { boolean stopped = !searching; searching = false; if (d.isShowing()) d.dismiss(); if (!stopped && !isFinishing()) found(hits); } });
         } });
     }

@@ -146,11 +146,13 @@ final class Link {
             catch (Net.NotLocal e) { throw e; }
             catch (IOException e) { first = e; }
         }
-        if (first != null && (live() || fails % 3 != 0)) throw first;          // the whole network is searched every third time only
+        if (first != null && (live() || fails % 3 != 0 || Finder.open(force.host, 7447, 1500))) throw first;   // it is there, only without a login
+                // the whole network is searched every third time only
         // the address changed (another network, a phone's hotspot): look for the same machine here
         ui.status("Looking for " + force.name + " on this network...", false);
         List<Finder.Hit> hits = Finder.find(store.keyPath(), store.passphrase, new Finder.Progress() {
-            public void at(int d, int n) { } public boolean stopped() { return closing; } });
+            public void at(int d, int n) { } public boolean stopped() { return closing || live(); } }, false);
+        if (live() && first != null) throw first;
         for (Finder.Hit h : hits)
             if (!force.hostKey.isEmpty() && h.hostKey.equals(force.hostKey)) { Ssh s = open(h.host, h.hostKey); remember(h.hostKey, h.host); return s; }
         if (hits.size() == 1 && force.hostKey.isEmpty()) { Finder.Hit h = hits.get(0); Ssh s = open(h.host, h.hostKey); remember(h.hostKey, h.host); return s; }
@@ -465,9 +467,10 @@ final class Link {
 
     /** As Akai's viewer: the address and the Remote Screen password, nothing else. Does not wait for the buttons. */
     private void screenLoop() {
-        int fails = 0; String pw = force.screenPw, why = ""; boolean refused = false;
+        int fails = 0; String pw = force.screenPw, why = "", last = ""; boolean refused = false;
         while (!closing) {
             String host = force.host; Ssh s = ssh;
+            if (!host.equals(last)) { last = host; fails = 0; }
             if (host.isEmpty() || refused && !ready) { nap(500); continue; }
             if (refused || fails >= 3 && ready) { picture(s); fails = 0; nap(1000); continue; }
             Screen sc = new Screen(new Screen.Out() { public void frame() { ui.frame(); } });
@@ -480,7 +483,7 @@ final class Link {
                 why = "That password was not right.\n";
                 if (closing) return;
                 continue;
-            } catch (Exception e) { fails++; } finally { screen = null; sc.close(); ui.frame(); }
+            } catch (Exception e) { if (ready) fails++; } finally { screen = null; sc.close(); ui.frame(); }
             nap(1500);
         }
     }
@@ -490,10 +493,13 @@ final class Link {
         screen = null;
         ui.note("Remote Screen is off on the Force: using the slower picture. Turn it on under Preferences.");
         while (!closing && s.alive() && s == ssh) {
-            Channel ch = null;
+            Channel ch = null; final boolean[] back = {false}; TimerTask look = null;
             try {
                 InputStream[] in = {null}; OutputStream[] out = {null};
                 ch = s.open(port, in, out);
+                final Channel c = ch;
+                look = new TimerTask() { public void run() { if (!back[0] && Finder.open(force.host, 7447, 800)) { back[0] = true; c.disconnect(); } } };
+                Ssh.TIMER.schedule(look, 15000, 15000);           // Remote Screen switched on meanwhile: back to it
                 out[0].write(("GET /stream?half=0&fps=8 HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").getBytes("US-ASCII")); out[0].flush();
                 DataInputStream d = new DataInputStream(new BufferedInputStream(in[0], 1 << 16));
                 while (!closing) {
@@ -503,7 +509,8 @@ final class Link {
                     android.graphics.Bitmap m = android.graphics.BitmapFactory.decodeByteArray(b, 0, len);
                     if (m != null) { plain = m; ui.frame(); }
                 }
-            } catch (Exception ignored) { } finally { if (ch != null) ch.disconnect(); }
+            } catch (Exception ignored) { } finally { if (look != null) look.cancel(); if (ch != null) ch.disconnect(); }
+            if (back[0]) { plain = null; return; }
             nap(1000);
         }
     }
