@@ -88,7 +88,7 @@ public final class MainActivity extends Activity implements Link.Ui {
         TextView m = (TextView) d.findViewById(android.R.id.message); if (m != null) { m.setTextSize(24); m.setTextColor(WHITE); }
         int t = getResources().getIdentifier("alertTitle", "id", "android"); TextView v = t == 0 ? null : (TextView) d.findViewById(t); if (v != null) v.setTextSize(28);
         for (int i = -3; i < 0; i++) { Button b = d.getButton(i); if (b != null) { b.setTextSize(24); b.setAllCaps(false); b.setPadding(dp(20), dp(12), dp(20), dp(12)); } }
-        if (d.getWindow() != null) d.getWindow().setLayout(Math.min(root.getWidth() * 3 / 4, dp(900)), -2);
+        if (d.getWindow() != null) d.getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels * 3 / 4, dp(900)), -2);
         return d;
     }
 

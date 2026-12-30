@@ -96,7 +96,7 @@ serve("inside"); forces([{"name": "Force", "host": "10.0.2.77" if NEAR else "10.
 check("a changed address is found again by itself" if NEAR else "connects by its address", wait(lambda: log("ready"), 200)); time.sleep(8)
 png("page1"); n = len(paths())
 order = [c[0] for c in p1["controls"]]
-adb("; ".join("input swipe %d %d %d %d 40" % (mid[c] * 2) for c in order), 600); time.sleep(2)
+adb("; ".join("input swipe %d %d %d %d 40" % (mid[c] * 2) for c in order), 600); t = time.time(); wait(lambda: len(paths()) - n >= 2 * len(order), 20); print("the last press arrived %.1f s after the last tap" % (time.time() - t))
 want = [q for c in order for q in ("/button?name=%s&action=down" % c, "/button?name=%s&action=up" % c)]; got = paths()[n:]
 check("all %d buttons and pads send exactly their own name, down then up" % len(order), got == want, [a for a in zip(got, want) if a[0] != a[1]][:5] or (len(got), len(want)))
 adb("input keyevent 24"); time.sleep(3); im = png("page2")
