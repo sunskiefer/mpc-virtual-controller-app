@@ -1,0 +1,40 @@
+name: test
+# Runs the finished, signed APK on emulated tablets against a stand-in Force.
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", "!android/RELEASE", ".github/workflows/test.yml"]
+permissions:
+  contents: read
+jobs:
+  tablet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{api: 34, w: 2560, h: 1600, d: 280}, {api: 33, w: 1920, h: 1200, d: 280}, {api: 28, w: 2560, h: 1600, d: 280}]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Emulated tablet
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}; M=$(ls -d $SDK/cmdline-tools/*/bin | tail -1)
+          I="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          yes | $M/sdkmanager --licenses >/dev/null || true
+          $M/sdkmanager "$I" "emulator" "platform-tools" | tail -1
+          echo no | $M/avdmanager create avd -n tab -k "$I" --force
+          D=$ANDROID_AVD_HOME/tab.avd
+          printf 'hw.lcd.width=${{ matrix.w }}\nhw.lcd.height=${{ matrix.h }}\nhw.lcd.density=${{ matrix.d }}\nhw.ramSize=4096\nhw.initialOrientation=landscape\nhw.keyboard=yes\ndisk.dataPartition.size=4G\n' >> "$D/config.ini"
+          echo "$SDK/platform-tools" >> $GITHUB_PATH
+          nohup $SDK/emulator/emulator -avd tab -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emu.log 2>&1 &
+          export PATH=$PATH:$SDK/platform-tools; sleep 20; pgrep -f 'avd tab' >/dev/null || { cat emu.log; exit 1; }; timeout 240 adb wait-for-device || { cat emu.log; exit 1; }; timeout 600 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb root; sleep 5; adb wait-for-device; adb shell input keyevent 82
+          sudo apt-get install -y openssh-client >/dev/null; python3 -m pip install --break-system-packages asyncssh lz4 pillow | tail -1
+      - name: Test
+        run: |
+          sudo systemctl stop ssh.socket ssh 2>/dev/null || true
+          PY=$(which python3); SP=$(python3 -c "import asyncssh,os;print(os.path.dirname(os.path.dirname(asyncssh.__file__)))")
+          sudo env PATH="$PATH" PYTHONPATH="$SP" HOME="$HOME" "$PY" android/test/drive.py "$(ls $PWD/android/release/*.apk)" "$PWD/android/test/old/1.0.6.apk" /tmp/w || R=1
+          tail -5 /tmp/w/srv.err || true; exit ${R:-0}

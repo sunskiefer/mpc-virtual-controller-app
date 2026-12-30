@@ -1,0 +1,11 @@
+Force Virtual Controller for Android: third-party parts
+=======================================================
+- JSch 0.2.26, the mwiede fork (BSD-3-Clause; with JZlib BSD-3-Clause and jBCrypt ISC): SSH
+  https://github.com/mwiede/jsch
+- Bouncy Castle 1.77 (MIT-style Bouncy Castle Licence): Ed25519, X25519 and ChaCha20 for SSH
+  https://www.bouncycastle.org/licence.html
+- Inter by The Inter Project Authors (SIL Open Font Licence 1.1): lettering  https://rsms.me/inter
+- Adafruit GFX glcdfont letter table (BSD): reading the names on the knob displays
+- mpc-addin-remote by jacob-sabella (MIT), modified, and usbmon_reader: as in THIRD_PARTY.txt
+- The controller this app is built on: MPC Virtual Controller by Leirrhea (Diogo Leiria), MIT
+"MPC", "Force" and "Akai" are their owners' marks; this is an unofficial companion tool.
