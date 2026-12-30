@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Build test only: stands in for a Force. SSH (port 22), the add-in's HTTP answers through it, the USB light reader and
 Akai Remote Screen (7447). Everything the app sends is written to the log, one JSON line each.
-  fake_force.py <mode: inside|stock|beside|force2> <public key> <screen png> <log> <host key>"""
+  fake_force.py <mode: inside|stock|beside|force2|viewer: only Remote Screen, no SSH> <public key> <screen png> <log> <host key>"""
 import asyncio, hashlib, io, json, os, struct, sys, time
 import asyncssh
 from PIL import Image
 MODE, PUB, PNG, LOG, HOSTKEY = sys.argv[1:6]
 PORT = 22
+VIEWPW = os.environ.get("VIEWPW", "")          # Akai's Remote Screen password
 AUTH = os.environ.get("AUTH", "none")        # none, empty (password ""), pass (password secret1)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 names = [l.split("=")[0].strip() for l in open(os.path.join(ROOT, "buttons_force.conf")) if "=" in l and l[0] != "#"]
@@ -56,7 +57,7 @@ async def http(r, w):
         body = await r.readexactly(n) if n else b""
         path = line[1]; code, out = 200, "ok"
         if path == "/info": out = json.dumps({"version": "fvc-r1 test" if MODE == "force2" else "1.5"})
-        elif path == "/buttons": out = json.dumps(names)
+        elif path == "/buttons": out = json.dumps(names); rec("ready")
         elif path == "/mcp":
             t = "Sent straight into MPC's input" if MODE in ("inside", "stock") else "Sent through the panel port"
             out = json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"content": [{"type": "text", "text": t}]}})
@@ -113,10 +114,11 @@ async def scr(r, w):
     def send(t, p): w.write(bytes([t]) + struct.pack("<I", len(p)) + p)
     async def get():
         h = await r.readexactly(5); return h[0], await r.readexactly(struct.unpack("<I", h[1:])[0])
-    nonce = os.urandom(16); send(1, struct.pack("<IHH", 0x52435352, 2, 0) + nonce)
-    t, p = await get(); key = hashlib.pbkdf2_hmac("sha256", b"", b"remote-screen/v1", 10000, 32)
+    nonce = os.urandom(16); send(1, struct.pack("<IHH", 0x52435352, 2, 1 if VIEWPW else 0) + nonce)
+    t, p = await get(); key = hashlib.pbkdf2_hmac("sha256", VIEWPW.encode(), b"remote-screen/v1", 10000, 32)
     ok = t == 2 and hmac.new(key, b"RSCR-client" + nonce + p[:16], hashlib.sha256).digest() == p[16:48]
-    rec("screen-login", ok); send(3, bytes([1 if ok else 0]) + hmac.new(key, b"RSCR-server" + nonce + p[:16], hashlib.sha256).digest())
+    rec("screen-login", ok); send(3, b"\0\5wrong") if not ok else send(3, bytes([1 if ok else 0]) + hmac.new(key, b"RSCR-server" + nonce + p[:16], hashlib.sha256).digest())
+    if not ok: await w.drain(); return
     im = Image.open(PNG).convert("RGB").resize((1280, 800)).transpose(Image.ROTATE_90)      # the panel is mounted turned: rotation 1
     send(4, struct.pack("<HH", 800, 1280) + bytes([32, 16, 8, 8, 8, 0, 8, 4]) + b"TEST" + bytes([1, 1, 0]))
     def full(seq):
@@ -141,6 +143,6 @@ async def scr(r, w):
 async def main():
     await asyncio.start_server(http, "127.0.0.1", 6721)
     await asyncio.start_server(screen, "0.0.0.0", 7447)
-    await asyncssh.create_server(Server, "0.0.0.0", PORT, server_host_keys=[HOSTKEY], process_factory=command, encoding=None)
+    if MODE != "viewer": await asyncssh.create_server(Server, "0.0.0.0", PORT, server_host_keys=[HOSTKEY], process_factory=command, encoding=None)
     print("ready", flush=True); await asyncio.sleep(1e9)
 asyncio.run(main())

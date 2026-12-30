@@ -41,8 +41,9 @@ final class Finder {
         for (final String h : all) ex.execute(new Runnable() { public void run() {
             try {
                 if (p.stopped()) return;
-                try (Socket s = Net.connect(h, 22, ms)) { } catch (java.io.IOException e) { return; }
-                Hit hit = check(h, keyFile, pass);
+                boolean ssh = open(h, 22, ms);
+                if (!ssh && !open(h, 7447, ms)) return;
+                Hit hit = ssh ? check(h, keyFile, pass) : viewer(h);
                 if (hit != null) hits.add(hit);
             } finally { p.at(done.incrementAndGet(), total); }
         } });
@@ -51,6 +52,10 @@ final class Finder {
         ex.shutdownNow();
         return new ArrayList<>(hits);
     }
+
+    private static boolean open(String h, int port, int ms) { try (Socket s = Net.connect(h, port, ms)) { return true; } catch (java.io.IOException e) { return false; } }
+    /** A machine that only shares its screen (Akai's Remote Screen): a stock MPC or Force. */
+    private static Hit viewer(String host) { Hit h = new Hit(); h.host = host; h.hostKey = ""; h.kind = "MPC or Force"; h.locked = true; return h; }
 
     /** Only the login without a password (and the key file, if there is one) is tried here, never a saved password. */
     static Hit check(String host, String keyFile, String pass) {
@@ -62,7 +67,7 @@ final class Finder {
             h.hostKey = s.hostKey; h.kind = t.startsWith("aarch64") ? "Force 2" : "Force";
             return h;
         } catch (Ssh.WantsPassword e) {                    // a Force with a password shows itself by its Remote Screen
-            try (Socket x = Net.connect(host, 7447, 1500)) { } catch (java.io.IOException n) { return null; }
+            if (!open(host, 7447, 1500)) return null;
             h.hostKey = e.hostKey; h.kind = "Force"; h.locked = true;
             return h;
         } catch (Exception e) { return null; } finally { if (s != null) s.close(); }

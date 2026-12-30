@@ -1,6 +1,8 @@
 **Test version for Android tablets.**
 
-- **No SSH key file any more.** Tap **Find my Force** or type its address, tap your Force, play. If a machine has a password, the app asks once and remembers it.
+- **Connects like Akai's viewer:** the address (or **Find my Force**) and the Remote Screen password, once. No SSH key file any more.
+- **Screen and touch work on stock machines too:** any Force or MPC with Remote Screen on, 3.10.1 or later.
+- **Buttons, pads and knobs** connect by themselves in the background, on a Force with SSH on (MockbaMod and other modded firmware, 3.9 or later) and on Force 2.
 - **Stays inside your network:** local addresses only, Wi-Fi only, never mobile data.
 - Installs over 1.0.6; your saved Force stays in the list.
 

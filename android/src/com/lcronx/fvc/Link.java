@@ -17,7 +17,7 @@ final class Link {
         void note(String text);                             // a short message over the panel
         boolean ask(String title, String text, String yes, String no);
         String askText(String title, String text);         // null = cancelled
-        void frame(); void slider(int v);
+        void frame(); void live(); void slider(int v);
         void saved();
     }
     static final String DIR = "/tmp/fvc", SO = DIR + "/mpc_remote_addin.so", INSTALL = "/data/mpc-addins/force-virtual-controller",
@@ -55,6 +55,7 @@ final class Link {
 
     void start() {
         go("link", new Runnable() { public void run() { loop(); } });
+        go("screen", new Runnable() { public void run() { screenLoop(); } });
         go("controls", new Runnable() { public void run() {
             while (!closing || !work.isEmpty()) {
                 try { Runnable r = work.poll(500, TimeUnit.MILLISECONDS); if (r != null) r.run(); } catch (InterruptedException e) { return; }
@@ -93,27 +94,26 @@ final class Link {
                 fails = 0; ready = true;
                 ui.status("", false);
                 final Ssh me = s;
-                go("screen", new Runnable() { public void run() { screenLoop(me); } });
                 go("lights", new Runnable() { public void run() { lightsLoop(me); } });
                 go("input", new Runnable() { public void run() { inputLoop(me); } });
                 while (!closing && s.alive()) Thread.sleep(300);
                 if (closing) return;
                 ui.status("The connection to " + force.name + " dropped. Connecting again...", true);
             } catch (Stop e) {
-                if (!closing) ui.status(e.getMessage(), true);
+                if (!closing) { ui.status(e.getMessage(), true); if (live()) ui.live(); }
                 if (s != null) s.close();
                 return;
             } catch (Exception e) {
                 if (closing) return;
                 fails++;
-                ui.status(e.getMessage() + "\nTrying again...", true);
+                ui.status(live() ? ONLY_SCREEN + "\n(" + e.getMessage().split("\n")[0] + ")" : e.getMessage() + "\nTrying again...", true);
+                if (live()) ui.live();
             } finally {
                 ready = false;
-                Screen sc = screen; screen = null; if (sc != null) sc.close();
                 if (!closing && s != null) s.close();
                 work.clear(); synchronized (turns) { Arrays.fill(turns, 0); }
             }
-            try { Thread.sleep(Math.min(5000, 1000 + 1000 * fails)); } catch (InterruptedException e) { return; }
+            try { Thread.sleep(live() ? 15000 : Math.min(5000, 1000 + 1000 * fails)); } catch (InterruptedException e) { return; }
         }
     }
 
@@ -125,14 +125,14 @@ final class Link {
                 if (!pw.equals(force.pw)) { force.pw = pw; store.save(); }
                 return s;
             } catch (Ssh.NeedsPassphrase e) {
-                String p = ui.askText("SSH key", "Your SSH key has a passphrase. Type it once and the app keeps it on this tablet:");
+                String p = prompt("SSH key", "Your SSH key has a passphrase. Type it once and the app keeps it on this tablet:");
                 if (p == null) throw new Stop("The SSH key needs its passphrase.");
                 store.passphrase = p; store.save();
             } catch (Ssh.WantsPassword e) {
                 if (closing) throw e;
                 if (expect.isEmpty()) expect = e.hostKey;      // from here on only this very machine gets the password
-                String p = ui.askText(force.name + " asks for its password", (why == null ? "" : why + "\n") + "Type the password of root on " + force.name + ". You are asked once; it stays on this tablet.");
-                if (p == null) throw new Stop(force.name + " needs its password.\nGo back to the list and tap it to try again.");
+                String p = prompt(force.name + ": buttons and pads", (why == null ? "" : why + "\n") + "For the buttons, pads and knobs this machine wants its root password (not the Remote Screen one). Asked once; it stays on this tablet.\n\nCancel: use only the screen and touch.");
+                if (p == null) throw new Stop(ONLY_SCREEN);
                 pw = p; why = "That password was not right.";
             }
         }
@@ -146,7 +146,7 @@ final class Link {
             catch (Net.NotLocal e) { throw e; }
             catch (IOException e) { first = e; }
         }
-        if (first != null && fails % 3 != 0) throw first;          // the whole network is searched every third time only
+        if (first != null && (live() || fails % 3 != 0)) throw first;          // the whole network is searched every third time only
         // the address changed (another network, a phone's hotspot): look for the same machine here
         ui.status("Looking for " + force.name + " on this network...", false);
         List<Finder.Hit> hits = Finder.find(store.keyPath(), store.passphrase, new Finder.Progress() {
@@ -458,18 +458,29 @@ final class Link {
     }
 
     // ------------------------------------------------------------------ the Force's screen
-    private void screenLoop(Ssh s) {
-        int fails = 0; String pw = force.screenPw;
-        while (!closing && s.alive() && s == ssh) {
+    static final String ONLY_SCREEN = "The screen and touch work: the volume buttons turn to that page. The buttons and pads on this page do not reach this machine.";
+    boolean live() { Screen s = screen; return s != null && s.bmp != null; }
+    private final Object prompts = new Object();
+    private String prompt(String title, String text) { synchronized (prompts) { return closing ? null : ui.askText(title, text); } }
+
+    /** As Akai's viewer: the address and the Remote Screen password, nothing else. Does not wait for the buttons. */
+    private void screenLoop() {
+        int fails = 0; String pw = force.screenPw, why = ""; boolean refused = false;
+        while (!closing) {
+            String host = force.host; Ssh s = ssh;
+            if (host.isEmpty() || refused && !ready) { nap(500); continue; }
+            if (refused || fails >= 3 && ready) { picture(s); fails = 0; nap(1000); continue; }
             Screen sc = new Screen(new Screen.Out() { public void frame() { ui.frame(); } });
             try {
-                sc.connect(s.host, pw); screen = sc; fails = 0; sc.run();
+                sc.connect(host, pw); if (!pw.equals(force.screenPw)) { force.screenPw = pw; store.save(); }
+                plain = null; screen = sc; fails = 0; sc.run();
             } catch (Screen.PasswordNeeded e) {
-                String p = ui.askText("Remote Screen password", e.getMessage() + "\nIt is set on the Force under Preferences, Remote Screen.");
-                if (p == null) { fails = 9; } else { pw = p; force.screenPw = p; store.save(); }
-            } catch (Exception e) { fails++; } finally { sc.close(); }
-            if (closing || !s.alive()) return;
-            if (fails >= 3) { picture(s); return; }
+                String p = prompt("Remote Screen password", why + "The password " + force.name + " shows under Preferences, Remote Screen (the same as in Akai's viewer). Asked once.");
+                if (p == null) refused = true; else pw = p;
+                why = "That password was not right.\n";
+                if (closing) return;
+                continue;
+            } catch (Exception e) { fails++; } finally { screen = null; sc.close(); ui.frame(); }
             nap(1500);
         }
     }

@@ -1,7 +1,7 @@
 # mpc-virtual-controller-app
 View your akai force or mpc on a tablet/phone (optimised for tablets).
 
-**Force Virtual Controller for Android 1.0.7** (test version): the Akai Force's whole panel on an Android tablet, over your own Wi-Fi. Made for the Force; other MPCs are not supported yet.
+**Force Virtual Controller for Android 1.0.7** (test version): the Akai Force's whole panel on an Android tablet, over your own Wi-Fi. Made for the Force; other MPCs get the screen and touch.
 
 ![Page 1: buttons and pads](media/page-1-buttons-and-pads.jpg)
 ![Page 2: the Force's screen, Q-Links, data knob and slider](media/page-2-screen-and-knobs.jpg)
@@ -15,14 +15,18 @@ View your akai force or mpc on a tablet/phone (optimised for tablets).
 2. Put the tablet and the Force on the same Wi-Fi. A phone's hotspot works too.
 3. Tap **Find my Force**, or **Add by address**, then tap your Force.
 
-There is nothing to set up. If a machine has a password, the app asks for it once.
+The app asks once for the **Remote Screen password**, the same one Akai's own viewer uses, and you see and touch the machine's screen. The buttons, pads and knobs connect by themselves in the background.
 
 Hold a pad or button as long as you want it held; hold SHIFT with one finger and press another button with the next. Q-Links and the data knob: hold and drag up or right for more, down or left for less.
 
-## What the Force needs
-- SSH switched on (MockbaMod or another modded firmware).
-- For a fast picture: Remote Screen on. Without it the app uses a slower picture.
-- A Force without MockbaMod asks once to install the controller and restart MPC. It can be removed from the app's menu.
+## What works on which machine
+| | Screen and touch | Buttons, pads, Q-Links, lights |
+| --- | --- | --- |
+| Any Force or MPC with Remote Screen on (Preferences > Enhancements, firmware 3.10.1 or later) | yes | see below |
+| Force with SSH on (MockbaMod or another modded firmware, 3.9 or later) | yes, with Remote Screen; else a slower picture | yes |
+| Force 2 on the R1 | yes | yes |
+
+Akai's Remote Screen carries only the screen and touch. The buttons need a small add-in on the Force, which the app starts over SSH. A Force without MockbaMod asks once to install it and restart MPC; it can be removed from the app's menu. The panel page is the Force's; MPC models have no page of their own yet.
 
 ## Privacy
 The app talks to your Force and to nothing else. It accepts only local addresses, uses only Wi-Fi (or a cable), never mobile data, and has no ads, statistics, crash reports or update checks. Your Force's address and password stay on the tablet and are left out of Android's backup.
@@ -33,7 +37,7 @@ On emulated tablets (Android 9, 13 and 14; 2560 x 1600 and 1920 x 1200) against 
 Needs Android 8 or later.
 
 ## Changes
-- **1.0.7:** no SSH key file any more; a password is asked for once, only where there is one; local addresses and Wi-Fi only.
+- **1.0.7:** no SSH key file any more; connects like Akai's viewer, with the address and the Remote Screen password, and works with stock machines that way; local addresses and Wi-Fi only.
 - **1.0.6:** first Android version.
 
 ## Licence and credits

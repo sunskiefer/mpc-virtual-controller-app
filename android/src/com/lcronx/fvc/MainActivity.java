@@ -98,13 +98,15 @@ public final class MainActivity extends Activity implements Link.Ui {
         store.last = waiting = i; store.save();
         hideList();
         link = new Link(getAssets(), store, store.list.get(i), this);
-        link.panel.listener = panel; panel.link = link; link.panel.clear(); link.start();
+        shown = false; link.panel.listener = panel; panel.link = link; link.panel.clear(); link.start();
     }
     private void disconnect() { if (link != null) { panel.releaseAll(); link.panel.listener = null; panel.link = null; link.stop(); link = null; panel.message = ""; panel.invalidate(); } }
 
     public void status(final String t, final boolean err) { h.post(new Runnable() { public void run() { panel.message = t; panel.messageError = err; panel.invalidate(); } }); }
     public void note(final String t) { h.post(new Runnable() { public void run() { panel.note(t); } }); }
     public void frame() { panel.frame(); }
+    private boolean shown;                                      // no buttons on this machine: turn to the working screen, once
+    public void live() { h.post(new Runnable() { public void run() { if (!shown && panel.page == 0) panel.flip(); shown = true; } }); }
     public void slider(final int v) { h.post(new Runnable() { public void run() { panel.slider(v); } }); }
     public void saved() { h.post(new Runnable() { public void run() { if (list != null) showList(); } }); }
     public boolean ask(final String title, final String text, final String yes, final String no) {
@@ -204,16 +206,16 @@ public final class MainActivity extends Activity implements Link.Ui {
         int added = 0, known = 0;
         for (Finder.Hit x : hits) {
             Store.Force f = null;
-            for (Store.Force g : store.list) if (g.hostKey.equals(x.hostKey) || g.hostKey.isEmpty() && g.host.equals(x.host)) f = g;
+            for (Store.Force g : store.list) if (!x.hostKey.isEmpty() && g.hostKey.equals(x.hostKey) || (g.hostKey.isEmpty() || x.hostKey.isEmpty()) && g.host.equals(x.host)) f = g;
             if (f == null) {
                 f = new Store.Force(); f.name = x.kind; int n = 2;
                 for (boolean again = true; again; ) { again = false; for (Store.Force g : store.list) if (g.name.equals(f.name)) { f.name = x.kind + " (" + n++ + ")"; again = true; break; } }
                 store.list.add(f); added++;
             } else known++;
-            f.host = x.host; f.hostKey = x.hostKey;
+            f.host = x.host; if (!x.hostKey.isEmpty()) f.hostKey = x.hostKey;
         }
         store.save(); showList();
-        String t = hits.isEmpty() ? "No Force answered on this Wi-Fi.\n\nCheck that the Force is on and on the same Wi-Fi as this tablet, and that SSH is on there. If you know its address, use Add by address."
+        String t = hits.isEmpty() ? "No Force or MPC answered on this Wi-Fi.\n\nCheck that it is on, on the same Wi-Fi as this tablet, and that Remote Screen is on (Preferences, Enhancements). If you know its address, use Add by address."
             : added + known + (added + known == 1 ? " Force found." : " Forces found.") + " Tap it in the list to connect.";
         big(dlg().setTitle("Find my Force").setMessage(t).setPositiveButton("OK", null).create());
     }

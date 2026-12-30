@@ -81,13 +81,14 @@ final class Screen {
 
     void run() throws IOException {
         boolean settle = false, own = false;
+        sock.setSoTimeout(12000);                              // the Force says something every 5 seconds
         while (!closing) {
             if (settle && in.available() == 0) {
                 // some tiles keep old content after partial updates: once still, ask for the whole picture once
                 sock.setSoTimeout(350); in.mark(1);
                 int c = -1; boolean quiet = false;
                 try { c = in.read(); } catch (SocketTimeoutException e) { quiet = true; }
-                sock.setSoTimeout(25000);
+                sock.setSoTimeout(12000);
                 if (quiet) { settle = false; own = true; send(7, new byte[0]); continue; }
                 if (c < 0) throw new EOFException("The Force closed the screen connection.");
                 in.reset();

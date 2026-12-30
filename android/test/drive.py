@@ -10,11 +10,11 @@ def adb(c, timeout=300): return sh("adb", "shell", c, timeout=timeout).decode("u
 def check(what, ok, more=""):
     print(("PASS  " if ok else "FAIL  ") + what + ("" if ok else "   " + str(more)[:600]), flush=True)
     if not ok: fails.append(what)
-def serve(mode, auth="none"):
+def serve(mode, auth="none", viewpw=""):
     global srv
     if srv: srv.kill(); srv.wait()
     open("log.txt", "w").close()
-    srv = subprocess.Popen([sys.executable, os.path.join(HERE, "fake_force.py"), mode, "keys.pub", os.path.join(ROOT, "screenshots", "force-big-screen.png"), "log.txt", "hostkey"], stdout=subprocess.PIPE, stderr=open("srv.err", "a"), env=dict(os.environ, AUTH=auth))
+    srv = subprocess.Popen([sys.executable, os.path.join(HERE, "fake_force.py"), mode, "keys.pub", os.path.join(ROOT, "screenshots", "force-big-screen.png"), "log.txt", "hostkey"], stdout=subprocess.PIPE, stderr=open("srv.err", "a"), env=dict(os.environ, AUTH=auth, VIEWPW=viewpw))
     srv.stdout.readline()
 def log(kind=None): return [e for e in map(json.loads, open("log.txt")) if kind is None or e[1] == kind]
 def paths(): return [e[2] for e in log("http")]
@@ -77,7 +77,7 @@ def watch():        # every address the app itself is connected to, all through 
         time.sleep(1)
 threading.Thread(target=watch, daemon=True).start()
 serve("inside", "empty"); launch(); time.sleep(5); png("updated"); check("the saved Force is still in the list after the update", "10.0.2.2" in ui()); check("nothing asks for a key", "SSH" not in ui())
-tap("Force   10"); check("one tap connects, no key, no question", wait(lambda: log("screen-login"), 60)); time.sleep(5); png("onetap")
+tap("Force   10"); check("one tap connects, no key, no question", wait(lambda: log("ready"), 60)); time.sleep(5); png("onetap")
 adb("input swipe %d %d %d %d 80" % (mid["PLAY"] * 2)); check("and its buttons work", wait(lambda: any("name=PLAY" in p for p in paths()), 15))
 
 # --- a stock Force, first use: Find my Force, one-time setup
@@ -93,7 +93,7 @@ adb("input swipe %d %d %d %d 80" % (mid["PLAY"] * 2)); check("a button works aft
 
 # --- the Force's address changed (another network or a hotspot): found again by itself; then every control
 serve("inside"); forces([{"name": "Force", "host": "10.0.2.77" if NEAR else "10.0.2.2", "hostKey": FP, "screenPw": ""}], 0); launch()
-check("a changed address is found again by itself" if NEAR else "connects by its address", wait(lambda: any(e[2] for e in log("screen-login")), 200)); time.sleep(8)
+check("a changed address is found again by itself" if NEAR else "connects by its address", wait(lambda: log("ready"), 200)); time.sleep(8)
 png("page1"); n = len(paths())
 order = [c[0] for c in p1["controls"]]
 adb("; ".join("input swipe %d %d %d %d 40" % (mid[c] * 2) for c in order), 600); time.sleep(2)
@@ -137,18 +137,29 @@ if dev:
     n = len(paths()); fing([(0, "PLAY")]); adb("input keyevent 24"); time.sleep(.5); fing([(0, None)]); adb("input keyevent 25"); time.sleep(.5); check("turning the page never leaves a button stuck", paths()[n:][-1:] == ["/button?name=PLAY&action=up"], paths()[n:])
 
 # --- the Force goes away and comes back
-srv.kill(); srv.wait(); time.sleep(12); png("lost"); serve("inside"); check("connects again by itself", wait(lambda: log("screen-login"), 90)); time.sleep(4)
+srv.kill(); srv.wait(); time.sleep(12); png("lost"); serve("inside"); check("connects again by itself", wait(lambda: log("ready"), 90)); time.sleep(4)
 adb("input keyevent 4"); check("Back opens the menu", wait(lambda: "My Forces" in ui(), 15)); png("menu"); tap("Back to the controller")
 
 # --- MockbaMod (beside MPC) and Force 2
 F = [{"name": "Force", "host": "10.0.2.2", "hostKey": FP, "screenPw": ""}]
-serve("beside"); forces(F, 0); launch(); check("MockbaMod Force: add-in started beside MPC", wait(lambda: log("start") and log("screen-login"), 60)); time.sleep(4)
+serve("beside"); forces(F, 0); launch(); check("MockbaMod Force: add-in started beside MPC", wait(lambda: log("start") and log("ready"), 60)); time.sleep(4)
 f = {os.path.basename(e[2]).replace(".new", ""): e[4] for e in log("file")}; check("its files are the released ones", f.get("mpc_remote_addin.so") == "ba1a790cda863841867b3ed5b9e68598" and f.get("usbmon_reader") == "4aca497c9828ca3e8ad818bcaefe0761", f); check("nothing installed", not log("install"))
 adb("input keyevent 24"); a, b, w, h = p2["slot"]; adb("input tap %d %d" % (X(a + 60), Y(b + 10))); check("the slider works on an add-in without /cc", wait(lambda: any(p.startswith("/set?name=CROSSFADER") for p in paths()), 10), paths())
 serve("inside", "pass"); forces([dict(F[0], hostKey="")], 0); launch(); check("a machine with a password is asked for once", wait(lambda: "asks for its password" in ui(), 60)); png("password")
-adb("input text wrong1"); tap("OK"); check("a wrong password is asked again", wait(lambda: "was not right" in ui(), 30)); adb("input text secret1"); tap("OK"); check("the right one connects", wait(lambda: log("screen-login"), 40))
-n = len(log("screen-login")); adb("am force-stop " + P); launch(); check("and it is remembered", wait(lambda: len(log("screen-login")) > n, 40) and "asks for its password" not in ui())
-serve("force2"); forces([dict(F[0], name="Force 2")], 0); launch(); check("Force 2 connects", wait(lambda: log("screen-login"), 60)); time.sleep(5); png("force2")
+adb("input text wrong1"); tap("OK"); check("a wrong password is asked again", wait(lambda: "was not right" in ui(), 30)); adb("input text secret1"); tap("OK"); check("the right one connects", wait(lambda: log("ready"), 40))
+n = len(log("ready")); adb("am force-stop " + P); launch(); check("and it is remembered", wait(lambda: len(log("ready")) > n, 40) and "asks for its password" not in ui())
+# --- a stock machine that only has Akai's Remote Screen: address + the viewer's password, nothing else
+def good(): return any(e[2] for e in log("screen-login"))
+serve("viewer", viewpw="ABCD2345"); forces([dict(F[0], hostKey="")], 0); launch(); check("asks only for the Remote Screen password", wait(lambda: "Remote Screen password" in ui(), 40)); png("viewer-password")
+adb("input text WRONG234"); tap("OK"); check("a wrong one is asked again", wait(lambda: "was not right" in ui(), 30)); adb("input text ABCD2345"); tap("OK"); check("then the screen connects, as in Akai's viewer", wait(good, 30)); time.sleep(6); im = png("viewer")
+s = p2["screen"]; shot = im.crop((X(s[0]), Y(s[1]), X(s[0] + s[2]), Y(s[1] + s[3]))).resize((64, 40)); d = sum(abs(a - b) for u, v in zip(ref.getdata(), shot.getdata()) for a, b in zip(u, v)) / (64 * 40 * 3); check("it turns to the working screen by itself, nothing in front of it", d < 8, d)
+n = len(log("touch")); adb("input tap %d %d" % (X(s[0] + s[2] / 4), Y(s[1] + s[3] / 2))); check("touch works on it", wait(lambda: len(log("touch")) >= n + 2, 10))
+adb("input keyevent 24"); time.sleep(1); png("viewer-page1"); m = len(log("screen-login")); adb("am force-stop " + P); launch(); check("the password is remembered", wait(lambda: len(log("screen-login")) > m and log("screen-login")[-1][2], 40))
+if NEAR: forces([], -1); launch(); time.sleep(6); tap("Find my Force"); check("Find my Force finds a stock machine too", wait(lambda: "1 Force found" in ui(), 150)); tap("OK")
+# the usual case with a viewer password as well: one question, then screen and buttons
+serve("inside", viewpw="ABCD2345"); forces([dict(F[0], hostKey="")], 0); launch(); check("one question...", wait(lambda: "Remote Screen password" in ui(), 40)); adb("input text ABCD2345"); tap("OK"); check("...then screen and buttons both work", wait(lambda: good() and log("ready"), 40)); time.sleep(2)
+adb("input swipe %d %d %d %d 80" % (mid["PLAY"] * 2)); check("PLAY reaches it", wait(lambda: any("name=PLAY" in p for p in paths()), 10), paths())
+serve("force2"); forces([dict(F[0], name="Force 2")], 0); launch(); check("Force 2 connects", wait(lambda: log("ready"), 60)); time.sleep(5); png("force2")
 if dev:
     n = len(paths()); fing([(0, "SHIFT")]); fing([(1, "CLIP")]); fing([(1, None)]); fing([(0, None)]); time.sleep(1.5); g = [p.split("name=")[1] for p in paths()[n:]]
     check("Force 2: SHIFT + CLIP opens the plugin view as on the PC", g == ["SHIFT&action=down", "SHIFT&action=up", "EDIT&action=down", "TRACK-SELECT-1&hold=150", "EDIT&action=up"], g)

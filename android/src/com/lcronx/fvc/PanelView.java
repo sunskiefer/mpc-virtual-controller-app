@@ -83,8 +83,9 @@ final class PanelView extends View implements Panel.Listener {
         c.save(); c.translate(ox, oy); c.scale(k, k);
         Link l = link; Panel p = l == null ? null : l.panel;
         if (page == 0) drawPads(c, p); else drawScreen(c, l, p);
-        String t = !message.isEmpty() ? message : System.currentTimeMillis() < noteTill ? note : "";
-        if (!t.isEmpty()) banner(c, t, message.isEmpty() || messageError);
+        String msg = page == 1 && l != null && l.live() ? "" : message;      // what the buttons are doing never covers a working screen
+        String t = !msg.isEmpty() ? msg : System.currentTimeMillis() < noteTill ? note : "";
+        if (!t.isEmpty()) banner(c, t, msg.isEmpty() || messageError);
         c.restore();
     }
     private void drawPads(Canvas c, Panel p) {
