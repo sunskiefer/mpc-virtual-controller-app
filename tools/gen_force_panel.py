@@ -100,7 +100,12 @@ def render(L, lit=False, white=(), dark=()):
             legends.append(((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2, b["label"], f, col, "mm"))
         else:
             dy = (13 - (7 if "\n" in b["label"] else 0)) * b["fs"]
-            legends.append((bx[0] + 8 * b["fs"], bx[1] + dy, b["label"], f, col, "lm"))
+            if "ly" in b:                        # a page that places its own letters (the tablet app)
+                legends.append((bx[0] + b["lx"], bx[1] + b["ly"], b["label"], b["lf"], col, "lm"))
+                if b.get("sub"):
+                    legends.append((bx[0] + b["sx"], bx[1] + b["sy"], b["sub"], b["sf"], b.get("sc", col), b.get("sa", "lm")))
+            else:
+                legends.append((bx[0] + 8 * b["fs"], bx[1] + dy, b["label"], f, col, "lm"))
     for b in L.BUTTONS:
         if b["name"] in FL.CAP_SUBS:
             x, y, w, h = b["rect"]

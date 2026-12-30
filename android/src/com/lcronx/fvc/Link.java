@@ -51,7 +51,10 @@ final class Link {
     private final int[] turns = new int[9];
     private int slider = -1; private final Object sliderLock = new Object(); volatile long sliderUsed;
 
-    Link(AssetManager am, Store store, Store.Force f, Ui ui) { this.am = am; this.store = store; force = f; this.ui = ui; }
+    Link(AssetManager am, Store store, Store.Force f, Ui ui) { this.am = am; this.store = store; force = f; this.ui = ui; mpe = new Mpe(this, store); }
+    final Mpe mpe;
+    boolean closed() { return closing; }
+    void changed() { ui.frame(); }
 
     void start() {
         go("link", new Runnable() { public void run() { loop(); } });
@@ -95,6 +98,7 @@ final class Link {
                 ui.status("", false);
                 final Ssh me = s;
                 go("lights", new Runnable() { public void run() { lightsLoop(me); } });
+                go("mpe", new Runnable() { public void run() { mpe.run(me); } });
                 go("input", new Runnable() { public void run() { inputLoop(me); } });
                 while (!closing && s.alive()) Thread.sleep(300);
                 if (closing) return;

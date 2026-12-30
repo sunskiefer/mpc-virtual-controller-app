@@ -59,7 +59,7 @@ sdk = int(adb("getprop ro.build.version.sdk"))
 size = [int(v) for v in re.findall(r"(\d+)x(\d+)", adb("wm size"))[-1]]; print("sdk", sdk, "size", size, "net", adb("ip -o -4 addr").replace("\n", " / "))
 k = min(size[0] / 2560, size[1] / 1600); ox, oy = (size[0] - 2560 * k) / 2, (size[1] - 1600 * k) / 2
 X = lambda x: round(ox + x * k); Y = lambda y: round(oy + y * k)
-p1 = json.load(open(HERE + "/../assets/page1.json")); p2 = json.load(open(HERE + "/../assets/page2.json")); mid = {n: (X(x + w / 2), Y(y + h / 2)) for n, x, y, w, h in p1["controls"]}
+p1 = json.load(open(HERE + "/../assets/page1.json")); p2 = json.load(open(HERE + "/../assets/page2.json")); p3 = json.load(open(HERE + "/../assets/page3.json")); mid = {n: (X(x + w / 2), Y(y + h / 2)) for n, x, y, w, h in p1["controls"]}
 adb("settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put secure immersive_mode_confirmations confirmed")
 
 NEAR = "10.0.2." in adb("ip -o -4 addr show wlan0")      # else the virtual Wi-Fi cannot see the stand-in, and only its address reaches it
@@ -135,6 +135,49 @@ if dev:
     n = len(paths()); fing([(0, "SHIFT")]); fing([(1, "MENU")]); fing([(1, None)]); fing([(0, None)]); time.sleep(.5); g = [p.split("name=")[1] for p in paths()[n:]]
     check("SHIFT held + MENU", g == ["SHIFT&action=down", "MENU&action=down", "MENU&action=up", "SHIFT&action=up"], g)
     n = len(paths()); fing([(0, "PLAY")]); adb("input keyevent 24"); time.sleep(.5); fing([(0, None)]); adb("input keyevent 25"); time.sleep(.5); check("turning the page never leaves a button stuck", paths()[n:][-1:] == ["/button?name=PLAY&action=up"], paths()[n:])
+
+# --- MPE under the pads
+mpe = lambda: [e[2:] for e in log("mpe") if e[2] not in ("hello", "bye")]
+check("MPE is off until it is switched on: the pads sent nothing extra", not mpe() and any(e[2] == "hello" for e in log("mpe")), mpe()[:5])
+at = lambda x, y: adb("input tap %d %d" % (X(x), Y(y)))
+if dev:
+    n = len(paths()); fing([(0, "SHIFT")]); fing([(1, "LEFT")]); fing([(1, None)]); fing([(0, None)]); time.sleep(1); g = [p.split("name=")[1] for p in paths()[n:]]
+    check("SHIFT + left arrow opens the MPE window; the arrow does not go to the Force and SHIFT is let go", g == ["SHIFT&action=down", "SHIFT&action=up"], g); png("mpe-window")
+    n = len(paths()); at(265, 140); time.sleep(1); check("MPE ON switches SurgeXXL's MPE on", [e[2:] for e in log("mpe-midi")][-3:] == [[176, 101, 0], [176, 100, 6], [176, 6, 15]], log("mpe-midi"))
+    at(1710, 280); time.sleep(1); check("MAP right side: CUTOFF", mpe()[-1:] == [[1, 1, 1, 75, 0]], mpe()[-3:])
+    at(1710, 1330); time.sleep(.6); check("GOES DOWN", mpe()[-1:] == [[1, 1, 1, 75, 1]], mpe()[-3:]); at(1206, 1330); at(1290 + 890 * .4, 1210); time.sleep(.6); check("HOW FAR 40 %", mpe()[-1:] == [[1, 1, 1, 40, 0]], mpe()[-3:])
+    q = len(mpe()); at(966 + 504 + 240, 200 + 176 + 80); time.sleep(.6); check("a target this patch does not have cannot be picked", len(mpe()) == q, mpe()[q:])
+    at(150, 770); time.sleep(.6); at(1206 + 1008, 280); time.sleep(.6); check("MAP left side: RESONANCE", mpe()[-1:] == [[1, 0, 2, 75, 0]], mpe()[-3:]); png("mpe-mapped")
+    check("no button was pressed on the Force meanwhile", len(paths()) == n, paths()[n:]); at(2350, 1466); time.sleep(.6)
+    def drag(name, dx, dy, shot=None):
+        m0, h0 = len(mpe()), len(paths()); a, b = mid[name]; adb("input swipe %d %d %d %d 500" % (a, b, a + round(dx * k), b + round(dy * k))); time.sleep(.6)
+        ev = mpe()[m0:]; i = int(name[4:]) - 1; v = {t: [e[3] << 7 | e[4] for e in ev if e[0] == 3 and e[2] == t] for t in range(3)}
+        ok = ev and ev[0][:3] == [2, i, 1] and ev[-1][:3] == [2, i, 0] and all(e[1] == i for e in ev) and paths()[h0:] == ["/button?name=%s&action=%s" % (name, w) for w in ("down", "up")]
+        return ok, v, ev
+    ok, v, ev = drag("PAD-28", 0, 0); check("tap in the middle: only the note", ok and not v[0] and not v[1], ev)
+    ok, v, ev = drag("PAD-28", 0, -160); check("up: pitch up to +2, smoothly, nothing else", ok and v[0][-1] == 8192 + 341 and v[0] == sorted(v[0]) and len(v[0]) > 8 and not v[1] and not v[2], ev)
+    ok, v, ev = drag("PAD-28", 0, 160); check("down: pitch down to -2", ok and v[0][-1] == 8192 - 341 and not v[1] and not v[2], ev)
+    ok, v, ev = drag("PAD-36", 170, 0); check("right: slide to the end, the pitch stays", ok and v[1][-1] == 127 and not v[0] and not v[2], ev)
+    ok, v, ev = drag("PAD-36", -170, 0); check("left: pressure to the end, the pitch stays", ok and v[2][-1] == 127 and not v[0] and not v[1], ev)
+    ok, v, ev = drag("PAD-36", -170, -160); check("up and left: both together", ok and v[0][-1] == 8192 + 341 and v[2][-1] == 127, ev)
+    def finger(sl, x, y): return "sendevent %s 3 47 %d; sendevent %s 3 53 %d; sendevent %s 3 54 %d; sendevent %s 0 0 0" % (dev[0], sl, dev[0], X(x) * (dev[1] + 1) // size[0], dev[0], Y(y) * (dev[2] + 1) // size[1], dev[0])
+    cc = {n: (x + w / 2, y + h / 2) for n, x, y, w, h in p1["controls"]}; m0 = len(mpe()); names = ["PAD-9", "PAD-20", "PAD-30", "PAD-41", "PAD-55"]
+    fing([(i, n) for i, n in enumerate(names)]); a = cc["PAD-20"]; adb(finger(1, a[0], a[1] - 160)); a = cc["PAD-41"]; adb(finger(3, a[0] + 170, a[1])); time.sleep(.4); png("mpe-fingers"); ev = mpe()[m0:]
+    mv = [e for e in ev if e[0] == 3 and e[2] < 2]; check("five fingers: only the two that move bend or slide, each its own note", {(e[1], e[2]) for e in mv} == {(19, 0), (40, 1)} and len([e for e in ev if e[0] == 2 and e[2] == 1]) == 5, ev)
+    fing([(i, None) for i in range(5)]); time.sleep(.4); check("all five let go", len([e for e in mpe()[m0:] if e[0] == 2 and e[2] == 0]) == 5, mpe()[m0:])
+
+# --- the screen with the keys round it
+K = p3["key"]; corner = lambda q: at(q["key"][0] + q["key"][2] / 2, q["key"][1] + q["key"][3] / 2); n = len(paths())
+corner(p1); time.sleep(2); im = png("page3"); s = p3["screen"]; good3 = lambda im: sum(abs(a - b) for u, v in zip(ref.getdata(), im.crop((X(s[0]), Y(s[1]), X(s[0] + s[2]), Y(s[1] + s[3]))).resize((64, 40)).getdata()) for a, b in zip(u, v)) / (64 * 40 * 3)
+check("KEYS opens the screen with the keys", good3(im) < 8 and len(paths()) == n, good3(im))
+order = [c[0] for c in p3["controls"]]; m3 = {n: (X(x + w / 2), Y(y + h / 2)) for n, x, y, w, h in p3["controls"]}
+adb("; ".join("input swipe %d %d %d %d 40" % (m3[c] * 2) for c in order), 600); wait(lambda: len(paths()) - n >= 2 * len(order), 20)
+check("all %d keys there send their own name" % len(order), paths()[n:] == [q for c in order for q in ("/button?name=%s&action=down" % c, "/button?name=%s&action=up" % c)], paths()[n:][:6])
+n = len(log("touch")); at(s[0] + s[2] / 4, s[1] + s[3] / 2); time.sleep(.5); g = log("touch")[n:]; check("touch works on that screen", g and abs(g[0][4] - 320) < 4 and abs(g[0][5] - 400) < 4, g)
+corner(p3); time.sleep(1); n = len(paths()); adb("input swipe %d %d %d %d 40" % (mid["PAD-1"] * 2)); time.sleep(.5); check("the corner key goes back to the pads", any("PAD-1&" in p for p in paths()[n:]), paths()[n:])
+adb("input keyevent 24"); time.sleep(1); png("page2-new"); corner(p2); time.sleep(1); check("KEYS on the knobs page opens it too", good3(png("page3b", False)) < 8); corner(p3); time.sleep(1); x, y, _ = p2["qlinks"][2]; n = len(paths()); adb("input tap %d %d" % (X(x), Y(y))); time.sleep(.5); check("and KNOBS goes back to the knobs", any("QLINK3-TOUCH" in p for p in paths()[n:]), paths()[n:])
+corner(p2); time.sleep(.6); adb("input keyevent 24"); time.sleep(.6); n = len(paths()); adb("input swipe %d %d %d %d 40" % (mid["PAD-2"] * 2)); time.sleep(.5); check("a volume button leaves it for the pads", any("PAD-2&" in p for p in paths()[n:]), paths()[n:]); adb("input keyevent 24"); time.sleep(.6); corner_free = good3(png("vol", False)); adb("input keyevent 24"); time.sleep(.6)
+early()
 
 # --- the Force goes away and comes back
 srv.kill(); srv.wait(); time.sleep(12); png("lost"); serve("inside"); check("connects again by itself", wait(lambda: log("ready"), 90)); time.sleep(4)

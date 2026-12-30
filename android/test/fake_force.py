@@ -140,7 +140,27 @@ async def scr(r, w):
         if t == 7: seq += 1; rec("refresh"); full(seq)
         elif t == 12: rec("touch", p[1], p[2], *struct.unpack("<hh", p[3:7]))
 
+# SurgeXXL's own port inside the Force: takes only what the real one (src/mpe_port.h) takes, and answers as it does
+smap = [0, 75, 0, 0, 75, 0]
+async def surge(r, w):
+    def told(): w.write(("T 111011111110011 %s Bloom\n" % " ".join(map(str, smap))).encode())
+    w.write(b"SURGEXXL MPE 1\n"); told(); rec("mpe", "hello")
+    try:
+        while True:
+            b = (await asyncio.wait_for(r.readexactly(1), 4))[0]
+            if b == 0xFE: continue
+            if b == 0xF0:
+                m = await r.readexactly(7)
+                if m[6] != 0xF7 or m[0] != 0x7D or max(m[:6]) > 127: rec("error", "mpe " + m.hex()); continue
+                rec("mpe", *m[1:6])
+                if m[1] == 1: smap[m[2] * 3:m[2] * 3 + 3] = m[3:6]; told()
+            elif b >= 0x80: m = await r.readexactly(2); rec("mpe-midi", b, *m)
+            else: rec("error", "mpe byte %02x" % b)
+    except Exception as e: rec("mpe", "bye", repr(e)[:60])
+    finally: w.close()
+
 async def main():
+    if os.environ.get("SURGE", "1") == "1": await asyncio.start_server(surge, "127.0.0.1", 6761)
     await asyncio.start_server(http, "127.0.0.1", 6721)
     await asyncio.start_server(screen, "0.0.0.0", 7447)
     if MODE != "viewer": await asyncssh.create_server(Server, "0.0.0.0", PORT, server_host_keys=[HOSTKEY], process_factory=command, encoding=None)

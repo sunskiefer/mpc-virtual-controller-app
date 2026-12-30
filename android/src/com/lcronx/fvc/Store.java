@@ -12,6 +12,7 @@ final class Store {
     final List<Force> list = new ArrayList<>();
     int last = -1;
     String passphrase = "";
+    boolean mpe; int bend = 2;                               // the pads' MPE: on, and how many semitones up/down reach
     private final SharedPreferences sp;
     final File key;
 
@@ -26,14 +27,14 @@ final class Store {
                 list.add(f);
             }
         } catch (JSONException ignored) { }
-        last = sp.getInt("last", -1); passphrase = sp.getString("passphrase", "");
+        last = sp.getInt("last", -1); passphrase = sp.getString("passphrase", ""); mpe = sp.getBoolean("mpe", false); bend = sp.getInt("bend", 2);
     }
     synchronized void save() {
         JSONArray a = new JSONArray();
         try {
             for (Force f : list) a.put(new JSONObject().put("name", f.name).put("host", f.host).put("hostKey", f.hostKey).put("screenPw", f.screenPw).put("pw", f.pw));
         } catch (JSONException ignored) { }
-        sp.edit().putString("forces", a.toString()).putInt("last", last).putString("passphrase", passphrase).apply();
+        sp.edit().putString("forces", a.toString()).putInt("last", last).putString("passphrase", passphrase).putBoolean("mpe", mpe).putInt("bend", bend).apply();
     }
     /** The key file is only an extra: null when there is none. */
     String keyPath() { return key.length() > 0 ? key.getPath() : null; }

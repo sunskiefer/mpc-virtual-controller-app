@@ -29,7 +29,7 @@ public final class MainActivity extends Activity implements Link.Ui {
         store = new Store(this);
         root = new FrameLayout(this); root.setBackgroundColor(Color.BLACK); setContentView(root);
         try { panel = new PanelView(this); } catch (Exception e) { throw new RuntimeException(e); }
-        root.addView(panel);
+        panel.store(store); root.addView(panel);
         useWifi();
         full();
         if (store.last >= 0 && store.last < store.list.size()) connect(store.last); else showList();
@@ -63,6 +63,7 @@ public final class MainActivity extends Activity implements Link.Ui {
         return super.dispatchKeyEvent(e);
     }
     @Override public void onBackPressed() {
+        if (list == null && panel.closeMpe()) return;
         if (list != null) { if (link != null) hideList(); else super.onBackPressed(); return; }
         panel.releaseAll();
         List<String> it = new ArrayList<>(Arrays.asList("Back to the controller", "My Forces"));

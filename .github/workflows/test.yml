@@ -2,7 +2,7 @@ name: test
 # Runs the finished, signed APK on emulated tablets against a stand-in Force.
 on:
   push:
-    branches: [main]
+    branches: [main, next]
     paths: ["android/**", "!android/RELEASE", ".github/workflows/test.yml"]
 permissions:
   contents: read
