@@ -67,7 +67,7 @@ print("search can be tested here:", NEAR)
 # --- the update: 1.0.6 with a Force saved by address and no key, as on the first real tablet; then this version over it
 F0 = [{"name": "Force", "host": "10.0.2.2", "hostKey": "", "screenPw": ""}]
 print(sh("adb", "install", "-r", OLD).decode()); launch(); time.sleep(4); forces(F0, -1)
-print(sh("adb", "install", "-r", APK).decode()); uid = int(re.search(r"userId=(\d+)", adb("dumpsys package " + P)).group(1))
+print(sh("adb", "install", "-r", APK).decode()); uid = int(re.search(r"(?:userId|appId)=(\d+)", adb("dumpsys package " + P)).group(1))
 seen = set()
 def watch():        # every address the app itself is connected to, all through the test
     while True:

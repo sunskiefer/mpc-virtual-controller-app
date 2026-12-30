@@ -1,0 +1,21 @@
+name: release
+# Publishes the APK that is in android/release, when android/RELEASE names it with its SHA-256.
+on:
+  push:
+    branches: [main]
+    paths: ["android/RELEASE"]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          read TAG SUM < android/RELEASE
+          cd android/release
+          echo "$SUM  $(ls *.apk)" | sha256sum -c
+          sha256sum *.apk > SHA256SUMS-android.txt
+          gh release create "$TAG" *.apk SHA256SUMS-android.txt --prerelease --latest=false --title "Force Virtual Controller ${TAG#v} for Android tablets (test version)" --notes-file ../RELEASE_NOTES.md
