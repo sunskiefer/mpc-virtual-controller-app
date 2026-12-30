@@ -9,3 +9,5 @@
 Everything else is as in 1.0.6: all buttons and pads on page 1, the Force's screen with Q-Links, data knob and slider on page 2, and the volume buttons turn the page.
 
 **Tested on a real Force** (modded firmware) with a real Android tablet. Stock machines (screen and touch only) have so far been tested only with a stand-in. Needs Android 8 or later.
+
+**[Manual](https://github.com/sunskiefer/mpc-virtual-controller-app/blob/main/MANUAL.md)**

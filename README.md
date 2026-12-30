@@ -10,6 +10,8 @@ View your akai force or mpc on a tablet/phone (optimised for tablets).
 - **Page 2:** the Force's screen (touch it with several fingers), the 8 Q-Links with names and values, the data knob and the A/B slider.
 - **The volume buttons turn the page.** Android's Back opens the menu.
 
+**[Read the manual](MANUAL.md)**
+
 ## Use it
 1. Download the APK from [Releases](https://github.com/sunskiefer/mpc-virtual-controller-app/releases) on the tablet, open it and allow the installation.
 2. Put the tablet and the Force on the same Wi-Fi. A phone's hotspot works too.
