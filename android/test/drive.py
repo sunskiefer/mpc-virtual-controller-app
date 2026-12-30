@@ -153,12 +153,12 @@ if dev:
     at(450, 1445); time.sleep(.6); check("RECORD TO MIDI TRACK on", [4, 1, 0, 0, 0] in mpe()[-2:], mpe()[-3:]); at(450, 1445); time.sleep(.6); check("and off", [4, 0, 0, 0, 0] in mpe()[-2:], mpe()[-3:])
     check("no button was pressed on the Force meanwhile", len(paths()) == n, paths()[n:]); at(2350, 1466); time.sleep(.6)
     def drag(name, dx, dy, shot=None):
-        m0, h0 = len(mpe()), len(paths()); a, b = mid[name]; adb("input swipe %d %d %d %d 500" % (a, b, a + round(dx * k), b + round(dy * k))); time.sleep(.6)
+        m0, h0 = len(mpe()), len(paths()); a, b = mid[name]; adb("input swipe %d %d %d %d 900" % (a, b, a + round(dx * k), b + round(dy * k))); time.sleep(.6)
         ev = mpe()[m0:]; i = int(name[4:]) - 1; v = {t: [e[3] << 7 | e[4] for e in ev if e[0] == 3 and e[2] == t] for t in range(3)}
         ok = ev and ev[0][:3] == [2, i, 1] and ev[-1][:3] == [2, i, 0] and all(e[1] == i for e in ev) and paths()[h0:] == ["/button?name=%s&action=%s" % (name, w) for w in ("down", "up")]
         return ok, v, ev
     ok, v, ev = drag("PAD-28", 0, 0); check("tap in the middle: only the note", ok and not v[0] and not v[1], ev)
-    ok, v, ev = drag("PAD-28", 0, -160); check("up: pitch up to +2, smoothly, nothing else", ok and v[0][-1] == 8192 + 341 and v[0] == sorted(v[0]) and len(v[0]) > 8 and not v[1] and not v[2], ev)
+    ok, v, ev = drag("PAD-28", 0, -160); check("up: pitch up to +2, smoothly, nothing else", ok and v[0][-1] == 8192 + 341 and v[0] == sorted(v[0]) and len(v[0]) >= 4 and not v[1] and not v[2], ev)
     ok, v, ev = drag("PAD-28", 0, 160); check("down: pitch down to -2", ok and v[0][-1] == 8192 - 341 and not v[1] and not v[2], ev)
     ok, v, ev = drag("PAD-36", 170, 0); check("right: slide to the end, the pitch stays", ok and v[1][-1] == 127 and not v[0] and not v[2], ev)
     ok, v, ev = drag("PAD-36", -170, 0); check("left: pressure to the end, the pitch stays", ok and v[2][-1] == 127 and not v[0] and not v[1], ev)

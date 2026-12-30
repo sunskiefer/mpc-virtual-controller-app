@@ -31,9 +31,13 @@ final class Mpe {
     private void put(int... b) { byte[] d = new byte[b.length]; for (int i = 0; i < d.length; i++) d[i] = (byte) b[i]; synchronized (lock) { out.add(d); lock.notifyAll(); } }
     void pad(int n, boolean down) {
         if (!live()) return;
-        synchronized (lock) { move[n][0] = sent[n][0] = 8192; move[n][1] = sent[n][1] = 64; move[n][2] = sent[n][2] = 0; }
+        synchronized (lock) {
+            if (!down) for (int k = 0; k < 3; k++) if (move[n][k] != sent[n][k]) moveOut(out, n, k);     // the last position before the lift
+            move[n][0] = sent[n][0] = 8192; move[n][1] = sent[n][1] = 64; move[n][2] = sent[n][2] = 0;
+        }
         put(0xF0, 0x7D, 2, n, down ? 1 : 0, 0, 0, 0xF7);
     }
+    private void moveOut(ArrayDeque<byte[]> q, int n, int k) { int v = sent[n][k] = move[n][k]; q.add(new byte[]{(byte) 0xF0, 0x7D, 3, (byte) n, (byte) k, (byte) (v >> 7), (byte) (v & 127), (byte) 0xF7}); }
     /** kind 0 pitch (14 bit), 1 slide, 2 pressure. Only the newest position waits, so a fast finger never lags. */
     void move(int n, int kind, int v) { synchronized (lock) { if (move[n][kind] == v) return; move[n][kind] = v; moved = true; lock.notifyAll(); } }
     void set(boolean on) { store.mpe = on; store.save(); mode(); }
@@ -60,9 +64,7 @@ final class Mpe {
                     synchronized (lock) {
                         if (out.isEmpty() && !moved) try { lock.wait(800); } catch (InterruptedException e) { return; }
                         while (!out.isEmpty()) b.write(out.poll());
-                        if (moved) for (int n = 0; n < 64; n++) for (int k = 0; k < 3; k++) if (move[n][k] != sent[n][k]) {
-                            int v = sent[n][k] = move[n][k]; b.write(new byte[]{(byte) 0xF0, 0x7D, 3, (byte) n, (byte) k, (byte) (v >> 7), (byte) (v & 127), (byte) 0xF7});
-                        }
+                        if (moved) for (int n = 0; n < 64; n++) for (int k = 0; k < 3; k++) if (move[n][k] != sent[n][k]) { moveOut(out, n, k); b.write(out.poll()); }
                         moved = false;
                     }
                     long t = System.nanoTime();
