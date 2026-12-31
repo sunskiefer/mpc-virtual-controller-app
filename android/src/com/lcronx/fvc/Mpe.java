@@ -15,6 +15,21 @@ final class Mpe {
     static final int OFF = 127;
     static final int[] BENDS = {1, 2, 3, 5, 7, 12, 24};
 
+    static final float DEAD_X = 34, DEAD_Y = 24, FULL_X = 200, FULL_Y = 190;
+    /** Where a finger is from where it landed (right, up, and how hard it was pressing in the middle 0..1) to
+     *  {pitch -1..1, slide 0..1, pressure 0..1}. Nothing in it may jump or drop: in many patches pressure is the
+     *  loudness, so what the middle felt is held while the finger is out, and the left side only adds to it. */
+    static float[] shape(float dx, float dy, float at) {
+        float up = ease((Math.abs(dy) - DEAD_Y) / FULL_Y), over = ease((Math.abs(dx) - DEAD_X) / FULL_X);
+        return new float[]{Math.signum(dy) * up, dx > 0 ? over : 0, dx < 0 ? at + (1 - at) * over : at};
+    }
+    /** Well inside the middle: only here is the pressure read, further out a finger rolls and its size means nothing. */
+    static boolean inside(float dx, float dy) { return Math.abs(dx) < DEAD_X * .6f && Math.abs(dy) < DEAD_Y * .6f; }
+    private static float ease(float u) {                    // a soft start, then straight, ending at 1
+        final float k = .3f; if (u <= 0) return 0; if (u >= 1) return 1;
+        return (u < k ? u * u / (2 * k) : u - k / 2) / (1 - k / 2);
+    }
+
     private final Link link; private final Store store;
     volatile boolean there; volatile String patch = "";
     final boolean[] can = new boolean[16]; final int[][] side = {{0, 75, 0}, {0, 75, 0}};       // 0 left, 1 right: target, how far, down

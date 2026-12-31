@@ -12,7 +12,7 @@ import org.json.*;
  *  2: the screen with the buttons round it. The volume buttons turn 0 and 1; the corner key opens and leaves 2. */
 final class PanelView extends View implements Panel.Listener {
     static final class Ctl { String name; RectF r; int light = -1, rgb = -1; Rect src; String num, sub; boolean pad; int held; float px; }
-    private static final class Finger { int kind; Ctl c; int i; float x, y, acc, off, sx, sy, p0, m0; long t0; boolean mpe; float bend; int slide = 64, press; }
+    private static final class Finger { int kind; Ctl c; int i; float x, y, acc, off, sx, sy, p0, m0; long t0; boolean mpe; float bend, at; int slide = 64, press; }
     private static final int BTN = 1, QL = 2, DIAL = 3, SLIDER = 4, SCREEN = 5;
     static final float STEP_Q = 16, STEP_D = 14;               // drag per step, in panel units (2560 across)
 
@@ -130,27 +130,14 @@ final class PanelView extends View implements Panel.Listener {
             if (t.held > 0) { ln.setStyle(Paint.Style.FILL); ln.setColor(0x40FFFFFF); c.drawRoundRect(t.r, 12, 12, ln); }
         }
     }
-    /** The split of each pad, and where every finger is pulling its note. */
+    /** The split of each pad. */
     private void drawMpe(Canvas c, Link l) {
         ln.setStyle(Paint.Style.STROKE); ln.setStrokeCap(Paint.Cap.BUTT); ln.setStrokeWidth(3); ln.setColor(l.mpe.there ? 0x78000000 : 0x38000000);
         for (Ctl t : ctls) if (t.pad) {
             float a = t.r.left + t.r.width() * .31f, b = t.r.left + t.r.width() * .69f, y = t.r.top + t.r.height() * .31f, z = t.r.top + t.r.height() * .69f;
             c.drawLine(a, t.r.top + 5, a, t.r.bottom - 5, ln); c.drawLine(b, t.r.top + 5, b, t.r.bottom - 5, ln); c.drawLine(a, y, b, y, ln); c.drawLine(a, z, b, z, ln);
         }
-        for (Finger f : fingers.values()) if (f.mpe) {
-            ln.setStyle(Paint.Style.STROKE); ln.setStrokeWidth(9); ln.setColor(0xFF3CFF6E); c.drawRoundRect(f.c.r, 14, 14, ln);
-            ln.setStrokeCap(Paint.Cap.ROUND); ln.setStrokeWidth(16); ln.setColor(0xFF147832); c.drawLine(f.sx, f.sy, f.x, f.y, ln);
-            ln.setStyle(Paint.Style.FILL); ln.setColor(0xFF3CFF6E); c.drawCircle(f.x, f.y, 34, ln);
-            String t = "";
-            if (f.bend != 0) t = String.format(Locale.ROOT, "PITCH %+.1f", f.bend);
-            if (f.slide != 64) t += (t.isEmpty() ? "" : "   ") + side(l, 1) + " " + Math.round((f.slide - 64) / .63f) + "%";
-            if (f.press > 0) t += (t.isEmpty() ? "" : "   ") + side(l, 0) + " " + Math.round(f.press / 1.27f) + "%";
-            if (t.isEmpty()) continue;
-            tx.setTextSize(44); tx.setTextAlign(Paint.Align.CENTER); float w = tx.measureText(t) / 2 + 24, x = Math.max(w + 10, Math.min(2550 - w, f.x)), y = f.y > 260 ? f.y - 150 : f.y + 150;
-            ln.setColor(0xF00C0C0E); c.drawRoundRect(new RectF(x - w, y - 36, x + w, y + 36), 16, 16, ln); tx.setColor(Color.WHITE); c.drawText(t, x, y + 16, tx);
-        }
     }
-    private static String side(Link l, int s) { int t = l.mpe.side[s][0]; return t == 0 || t >= Mpe.NAME.length || Mpe.NAME[t] == null ? s == 1 ? "SLIDE" : "PRESSURE" : Mpe.NAME[t]; }
     private void drawForce(Canvas c, Link l) {
         Screen s = l == null ? null : l.screen(); Bitmap plain = l == null ? null : l.plain;
         if (s != null && s.bmp != null) synchronized (s.lock) {
@@ -201,7 +188,7 @@ final class PanelView extends View implements Panel.Listener {
         if (window.open && link != null && window.touch(a, (e.getX(n) - ox) / k, (e.getY(n) - oy) / k, link, st)) { invalidate(); return true; }
         if (a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN) down(e.getPointerId(n), (e.getX(n) - ox) / k, (e.getY(n) - oy) / k);
         else if (a == MotionEvent.ACTION_MOVE) for (int i = 0; i < e.getPointerCount(); i++) move(e.getPointerId(i), (e.getX(i) - ox) / k, (e.getY(i) - oy) / k);
-        else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_POINTER_UP) { move(e.getPointerId(n), (e.getX(n) - ox) / k, (e.getY(n) - oy) / k); Finger f = fingers.get(e.getPointerId(n)); if (f != null && f.mpe) feel(f, 0, 0); up(e.getPointerId(n)); }
+        else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_POINTER_UP) { move(e.getPointerId(n), (e.getX(n) - ox) / k, (e.getY(n) - oy) / k); Finger f = fingers.get(e.getPointerId(n)); if (f != null && f.mpe) feel(f, e.getPressure(n), e.getTouchMajor(n)); up(e.getPointerId(n)); }
         else if (a == MotionEvent.ACTION_CANCEL) releaseAll();
         if (a == MotionEvent.ACTION_MOVE || a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN)
             for (int i = 0; i < e.getPointerCount(); i++) { Finger f = fingers.get(e.getPointerId(i)); if (f != null && f.mpe) feel(f, e.getPressure(i), e.getTouchMajor(i)); }
@@ -210,20 +197,18 @@ final class PanelView extends View implements Panel.Listener {
     }
     /** What a finger on a pad does to its own note. Middle: only the note, and aftertouch where the tablet can feel it.
      *  Up / down: pitch. Right: slide. Left: pressure. Each follows its own direction, so a diagonal does both. */
-    static final float DEAD_X = 34, DEAD_Y = 24, FULL_X = 120, FULL_Y = 125;
     private void feel(Finger f, float p, float major) {
         Link l = link; if (l == null) return;
-        float dx = f.x - f.sx, dy = f.sy - f.y;
-        float up = Math.max(0, Math.min(1, (Math.abs(dy) - DEAD_Y) / FULL_Y)), over = Math.max(0, Math.min(1, (Math.abs(dx) - DEAD_X) / FULL_X));
-        f.bend = Math.signum(dy) * up * st.bend;
-        f.slide = 64 + (dx > 0 ? Math.round(over * 63) : 0);
         float at = 0; long t = System.nanoTime();
         if (t - f.t0 < 90000000L) { f.p0 = Math.max(f.p0, p); f.m0 = Math.max(f.m0, major); }       // how it landed
-        else if (up == 0 && over == 0) {
+        else {
             if (f.m0 > 0) at = (major / f.m0 - 1.15f) / .7f;
             if (f.p0 > 0 && f.p0 < .95f) at = Math.max(at, (p - f.p0 - .06f) / Math.max(.2f, .9f - f.p0));
         }
-        f.press = dx < 0 && over > 0 ? Math.round(over * 127) : Math.round(Math.max(0, Math.min(1, at)) * 127);
+        float dx = f.x - f.sx, dy = f.sy - f.y;
+        if (Mpe.inside(dx, dy)) f.at += (Math.max(0, Math.min(1, at)) - f.at) * .15f;                // a finger's size comes in steps
+        float[] v = Mpe.shape(dx, dy, f.at);
+        f.bend = v[0] * st.bend; f.slide = 64 + Math.round(v[1] * 63); f.press = Math.round(v[2] * 127);
         int n = f.c.rgb;
         l.mpe.move(n, 0, Math.max(0, Math.min(16383, 8192 + Math.round(f.bend / 48 * 8192)))); l.mpe.move(n, 1, f.slide); l.mpe.move(n, 2, f.press);
     }

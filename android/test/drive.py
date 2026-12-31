@@ -158,11 +158,11 @@ if dev:
         ok = ev and ev[0][:3] == [2, i, 1] and ev[-1][:3] == [2, i, 0] and all(e[1] == i for e in ev) and paths()[h0:] == ["/button?name=%s&action=%s" % (name, w) for w in ("down", "up")]
         return ok, v, ev
     ok, v, ev = drag("PAD-28", 0, 0); check("tap in the middle: only the note", ok and not v[0] and not v[1], ev)
-    ok, v, ev = drag("PAD-28", 0, -160); check("up: pitch up to +2, smoothly, nothing else", ok and v[0][-1] == 8192 + 341 and v[0] == sorted(v[0]) and len(v[0]) >= 4 and not v[1] and not v[2], ev)
-    ok, v, ev = drag("PAD-28", 0, 160); check("down: pitch down to -2", ok and v[0][-1] == 8192 - 341 and not v[1] and not v[2], ev)
-    ok, v, ev = drag("PAD-36", 170, 0); check("right: slide to the end, the pitch stays", ok and v[1][-1] == 127 and not v[0] and not v[2], ev)
-    ok, v, ev = drag("PAD-36", -170, 0); check("left: pressure to the end, the pitch stays", ok and v[2][-1] == 127 and not v[0] and not v[1], ev)
-    ok, v, ev = drag("PAD-36", -170, -160); check("up and left: both together", ok and v[0][-1] == 8192 + 341 and v[2][-1] == 127, ev)
+    ok, v, ev = drag("PAD-28", 0, -225); check("up: pitch up to +2, smoothly, nothing else", ok and v[0][-1] == 8192 + 341 and v[0] == sorted(v[0]) and len(v[0]) >= 4 and not v[1] and not v[2], ev)
+    ok, v, ev = drag("PAD-28", 0, 225); check("down: pitch down to -2", ok and v[0][-1] == 8192 - 341 and not v[1] and not v[2], ev)
+    ok, v, ev = drag("PAD-36", 245, 0); check("right: slide to the end, the pitch stays", ok and v[1][-1] == 127 and not v[0] and not v[2], ev)
+    ok, v, ev = drag("PAD-36", -245, 0); check("left: pressure to the end, the pitch stays", ok and v[2][-1] == 127 and not v[0] and not v[1], ev)
+    ok, v, ev = drag("PAD-36", -245, -225); check("up and left: both together", ok and v[0][-1] == 8192 + 341 and v[2][-1] == 127, ev)
     def finger(sl, x, y): return "sendevent %s 3 47 %d; sendevent %s 3 53 %d; sendevent %s 3 54 %d; sendevent %s 0 0 0" % (dev[0], sl, dev[0], X(x) * (dev[1] + 1) // size[0], dev[0], Y(y) * (dev[2] + 1) // size[1], dev[0])
     cc = {n: (x + w / 2, y + h / 2) for n, x, y, w, h in p1["controls"]}; m0 = len(mpe()); names = ["PAD-9", "PAD-20", "PAD-30", "PAD-41", "PAD-55"]
     fing([(i, n) for i, n in enumerate(names)]); a = cc["PAD-20"]; adb(finger(1, a[0], a[1] - 160)); a = cc["PAD-41"]; adb(finger(3, a[0] + 170, a[1])); time.sleep(.4); png("mpe-fingers"); ev = mpe()[m0:]
