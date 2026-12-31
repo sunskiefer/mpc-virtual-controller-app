@@ -1,9 +1,14 @@
 **The Force's whole panel on an Android tablet, over your own Wi-Fi.** By L'Cronx.
 
+![Page 1: buttons and pads](https://raw.githubusercontent.com/sunskiefer/mpc-virtual-controller-app/v1.0.9/media/page-1-buttons-and-pads.jpg)
+![Page 2: the Force's screen, Q-Links, data knob and slider](https://raw.githubusercontent.com/sunskiefer/mpc-virtual-controller-app/v1.0.9/media/page-2-screen-and-knobs.jpg)
+![Page 3: the Force's screen with the buttons round it](https://raw.githubusercontent.com/sunskiefer/mpc-virtual-controller-app/v1.0.9/media/page-3-screen-and-keys.jpg)
+![The MPE window](https://raw.githubusercontent.com/sunskiefer/mpc-virtual-controller-app/v1.0.9/media/mpe-window.jpg)
+
 New since 1.0.7:
 
-- **Page 3:** the Force's screen with its buttons round it. The small **KEYS** key in the corner opens it, and takes you back.
-- **MPE under the pads:** slide a finger on a pad to bend and shape only that note. Hold SHIFT and press the left arrow to turn it on. It needs SurgeXXL 0.2.2, which is not released yet; with anything else the pads play as before.
+- **Page 3:** the Force's screen with its buttons round it. The small **KEYS** key in the corner opens it; the same key, now **PADS** or **KNOBS**, takes you back.
+- **MPE under the pads:** slide a finger on a pad to bend and shape only that note. Hold SHIFT and press the left arrow to turn it on. It needs SurgeXXL 0.2.2 or later, which is not released yet; with anything else the pads play as before.
 - **Bigger letters** on every key.
 - **Licences:** the full texts for all third-party parts are now inside the app, among them mpc-addin-remote by Jacob Sabella, which the app's add-in on the Force is built on.
 

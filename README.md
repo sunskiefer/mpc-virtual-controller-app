@@ -6,11 +6,12 @@ View your akai force or mpc on a tablet/phone (optimised for tablets).
 ![Page 1: buttons and pads](media/page-1-buttons-and-pads.jpg)
 ![Page 2: the Force's screen, Q-Links, data knob and slider](media/page-2-screen-and-knobs.jpg)
 ![Page 3: the Force's screen with the buttons round it](media/page-3-screen-and-keys.jpg)
+![The MPE window](media/mpe-window.jpg)
 
 - **Page 1:** every button and the 64 pads in the order of the real panel, with live lights and pad colours.
 - **Page 2:** the Force's screen (touch it with several fingers), the 8 Q-Links with names and values, the data knob and the A/B slider.
-- **Page 3, new:** the Force's screen with its buttons round it. The small **KEYS** key in the corner opens it, and the same key goes back.
-- **MPE under the pads, new:** slide a finger on a pad to bend that one note, with [SurgeXXL](https://github.com/sunskiefer/SurgeXXL) 0.2.2 (not released yet). See the [manual](MANUAL.md#8-mpe-under-the-pads).
+- **Page 3, new:** the Force's screen with its buttons round it. The small **KEYS** key in the corner of page 1 or 2 opens it. On page 3 that key says **PADS** or **KNOBS** and takes you back.
+- **MPE under the pads, new:** slide a finger on a pad to bend and shape that one note. Hold SHIFT and press the left arrow to open its window. It needs [SurgeXXL](https://github.com/sunskiefer/SurgeXXL) 0.2.2 or later, which is not released yet. See the [manual](MANUAL.md#8-mpe-under-the-pads).
 - **The volume buttons change between pages 1 and 2.** Android's Back opens the menu.
 
 **[Read the manual](MANUAL.md)**
