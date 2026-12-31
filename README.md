@@ -1,14 +1,17 @@
 # mpc-virtual-controller-app
 View your akai force or mpc on a tablet/phone (optimised for tablets).
 
-**Force Virtual Controller for Android 1.0.7**: the Akai Force's whole panel on an Android tablet, over your own Wi-Fi. Made for the Force; other MPCs get the screen and touch.
+**Force Virtual Controller for Android 1.0.9** by **L'Cronx**: the Akai Force's whole panel on an Android tablet, over your own Wi-Fi. Made for the Force; other MPCs get the screen and touch.
 
 ![Page 1: buttons and pads](media/page-1-buttons-and-pads.jpg)
 ![Page 2: the Force's screen, Q-Links, data knob and slider](media/page-2-screen-and-knobs.jpg)
+![Page 3: the Force's screen with the buttons round it](media/page-3-screen-and-keys.jpg)
 
 - **Page 1:** every button and the 64 pads in the order of the real panel, with live lights and pad colours.
 - **Page 2:** the Force's screen (touch it with several fingers), the 8 Q-Links with names and values, the data knob and the A/B slider.
-- **The volume buttons turn the page.** Android's Back opens the menu.
+- **Page 3, new:** the Force's screen with its buttons round it. The small **KEYS** key in the corner opens it, and the same key goes back.
+- **MPE under the pads, new:** slide a finger on a pad to bend that one note, with [SurgeXXL](https://github.com/sunskiefer/SurgeXXL) 0.2.2 (not released yet). See the [manual](MANUAL.md#8-mpe-under-the-pads).
+- **The volume buttons change between pages 1 and 2.** Android's Back opens the menu.
 
 **[Read the manual](MANUAL.md)**
 
@@ -28,21 +31,22 @@ Hold a pad or button as long as you want it held; hold SHIFT with one finger and
 | Force with SSH on (MockbaMod or another modded firmware, 3.9 or later) | yes, with Remote Screen; else a slower picture | yes |
 | Force 2 on the R1 | yes | yes |
 
-Akai's Remote Screen carries only the screen and touch. The buttons need a small add-in on the Force, which the app starts over SSH. A Force without MockbaMod asks once to install it and restart MPC; it can be removed from the app's menu. The panel page is the Force's; MPC models have no page of their own yet.
+Akai's Remote Screen carries only the screen and touch. The screen needs nothing installed. The buttons, pads and knobs need a small add-in on the Force, which the app starts over SSH. On a Force without MockbaMod the app asks once to install it, and MPC restarts one time; it can be removed from the app's menu. The panel page is the Force's; MPC models have no page of their own yet.
 
 ## Privacy
 The app talks to your Force and to nothing else. It accepts only local addresses, uses only Wi-Fi (or a cable), never mobile data, and has no ads, statistics, crash reports or update checks. Your Force's address and password stay on the tablet and are left out of Android's backup.
 
 ## Tested
-**On a real Force** (modded firmware) with a real Android tablet: everything works.
+**On a real Force** (modded firmware) with a real Android tablet: 1.0.7 with everything it has. What is new in 1.0.9, MPE above all, is not confirmed on a real Force yet.
 
-Also on emulated tablets (Android 9, 13 and 14; 2560 x 1600 and 1920 x 1200) against a stand-in Force, including that nothing leaves the local network. Stock machines (screen and touch only) have so far been tested only with the stand-in.
+Every version, this one too, on emulated tablets (Android 9, 13 and 14; 2560 x 1600 and 1920 x 1200) against a stand-in Force, including that nothing leaves the local network. Stock machines (screen and touch only) have so far been tested only with the stand-in.
 
 Needs Android 8 or later.
 
 ## Changes
+- **1.0.9:** page 3, the screen with the buttons round it; MPE under the pads; bigger letters on every key; the full licence texts of all third-party parts are inside the app. (1.0.8 was a test build, never released.)
 - **1.0.7:** no SSH key file any more; connects like Akai's viewer, with the address and the Remote Screen password, and works with stock machines that way; local addresses and Wi-Fi only.
 - **1.0.6:** first Android version.
 
 ## Licence and credits
-MIT, see [LICENSE](LICENSE). Built on [MPC Virtual Controller](https://github.com/leirrhea/mpc-virtual-controller) by Leirrhea and [mpc-addin-remote](https://github.com/jacob-sabella/mpc-addin-remote) by jacob-sabella. Third-party parts: [THIRD_PARTY.txt](THIRD_PARTY.txt), [android/THIRD_PARTY-ANDROID.txt](android/THIRD_PARTY-ANDROID.txt). The Windows and Mac versions are in [mpc-virtual-controller](https://github.com/sunskiefer/mpc-virtual-controller). Unofficial; "Akai", "Force" and "MPC" are their owners' marks.
+MIT, see [LICENSE](LICENSE). Android app by L'Cronx. Built on [MPC Virtual Controller](https://github.com/leirrhea/mpc-virtual-controller) by Leirrhea and [mpc-addin-remote](https://github.com/jacob-sabella/mpc-addin-remote) by Jacob Sabella: the add-in on the Force is a modified build of it. Third-party parts: [THIRD_PARTY.txt](THIRD_PARTY.txt), [android/THIRD_PARTY-ANDROID.txt](android/THIRD_PARTY-ANDROID.txt). The Windows and Mac versions are in [mpc-virtual-controller](https://github.com/sunskiefer/mpc-virtual-controller). Unofficial; "Akai", "Force" and "MPC" are their owners' marks.

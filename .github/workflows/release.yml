@@ -18,4 +18,4 @@ jobs:
           cd android/release
           echo "$SUM  $(ls *.apk)" | sha256sum -c
           sha256sum *.apk > SHA256SUMS-android.txt
-          gh release create "$TAG" *.apk SHA256SUMS-android.txt --prerelease --latest=false --title "Force Virtual Controller ${TAG#v} for Android tablets (test version)" --notes-file ../RELEASE_NOTES.md
+          gh release create "$TAG" *.apk SHA256SUMS-android.txt --latest --title "Force Virtual Controller ${TAG#v} for Android tablets, by L'Cronx" --notes-file ../RELEASE_NOTES.md

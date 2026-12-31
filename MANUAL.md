@@ -1,6 +1,6 @@
 # Force Virtual Controller for Android: manual
 
-Version 1.0.7
+Version 1.0.9, by L'Cronx
 
 - [1. What you need](#1-what-you-need)
 - [2. Install the app](#2-install-the-app)
@@ -8,10 +8,12 @@ Version 1.0.7
 - [4. The passwords](#4-the-passwords)
 - [5. Page 1: buttons and pads](#5-page-1-buttons-and-pads)
 - [6. Page 2: screen, Q-Links, data knob and slider](#6-page-2-screen-q-links-data-knob-and-slider)
-- [7. The menu](#7-the-menu)
-- [8. Playing with a phone's hotspot](#8-playing-with-a-phones-hotspot)
-- [9. If something does not work](#9-if-something-does-not-work)
-- [10. Update or remove](#10-update-or-remove)
+- [7. Page 3: the screen with the buttons round it](#7-page-3-the-screen-with-the-buttons-round-it)
+- [8. MPE under the pads](#8-mpe-under-the-pads)
+- [9. The menu](#9-the-menu)
+- [10. Playing with a phone's hotspot](#10-playing-with-a-phones-hotspot)
+- [11. If something does not work](#11-if-something-does-not-work)
+- [12. Update or remove](#12-update-or-remove)
 
 ## 1. What you need
 
@@ -76,14 +78,51 @@ All buttons and the 64 pads, in the order of the real panel. The lights and pad 
 
 ![Page 2](media/page-2-screen-and-knobs.jpg)
 
-**Press a volume button on the tablet, up or down, to change between the two pages.**
+**Press a volume button on the tablet, up or down, to change between pages 1 and 2.**
 
 - **Screen:** touch it as you would on the Force, also with several fingers.
 - **Q-Links:** put a finger on a knob and drag **up or right** for more, **down or left** for less. The name and value above it are the Force's own.
 - **Data knob** (the large one): works the same way.
 - **A/B slider:** drag it. When you move the real one on the Force, this one follows where the machine reports it.
 
-## 7. The menu
+## 7. Page 3: the screen with the buttons round it
+
+![Page 3](media/page-3-screen-and-keys.jpg)
+
+The Force's screen, with the buttons round it, so you can change views without leaving the screen.
+
+- Open it with the small **KEYS** key in the corner of page 1 or 2. The volume buttons do not open it.
+- The key in the corner takes you back to the page you came from. A volume button also leaves it.
+
+## 8. MPE under the pads
+
+![The MPE window](media/mpe-window.jpg)
+
+With MPE on, each finger bends and shapes only its own note. The Force still decides the notes, scale, octave and track.
+
+**You need** [SurgeXXL](https://github.com/sunskiefer/SurgeXXL) **0.2.2 or later** on a track. It is not released yet; with older versions, or any other instrument, the pads play as normal pads.
+
+1. Load SurgeXXL on the track you play, and put the Force in **NOTE** mode.
+2. On page 1, hold **SHIFT** and press the **left arrow**. The MPE window opens.
+3. Turn **MPE** on and press **DONE**.
+4. Press a pad and slide without lifting:
+
+| Slide | What it does |
+| --- | --- |
+| **Stay in the middle** | The note, with aftertouch if your tablet can feel how hard you press |
+| **Up / down** | Pitch up / down |
+| **Left / right** | The sound you picked for that side in **MAP** |
+| **Diagonal** | Both together |
+
+You can slide past the edge of the pad; it stays that pad's note until you lift.
+
+**MAP:** pick what the left and the right side control, how far it goes, and whether it goes up or down. **AS THE PATCH** leaves it to the sound itself. Choices the loaded sound does not use are greyed out.
+
+**Recording:** turn on **RECORD TO MIDI TRACK**. On a MIDI track, choose **MPE Pads** as the input (all channels) and **MPE In** as the output. The track SurgeXXL is on must not listen to **MPE Pads**, or notes can sound twice.
+
+This part is new and not confirmed on a real Force yet.
+
+## 9. The menu
 
 ![The menu](media/menu.jpg)
 
@@ -94,7 +133,7 @@ Press Android's **Back**. If you see no Back button, swipe in from the edge of t
 - **Remove the controller from the Force:** only shown when the add-in is installed there
 - **Close the app**
 
-## 8. Playing with a phone's hotspot
+## 10. Playing with a phone's hotspot
 
 1. Turn on the hotspot on your phone.
 2. Connect both the Force and the tablet to it.
@@ -102,7 +141,7 @@ Press Android's **Back**. If you see no Back button, swipe in from the edge of t
 
 The hotspot needs no internet and the app uses no mobile data. A machine with a fixed address for your home network may not be reachable on the hotspot.
 
-## 9. If something does not work
+## 11. If something does not work
 
 | What you see | What to do |
 | --- | --- |
@@ -113,9 +152,10 @@ The hotspot needs no internet and the app uses no mobile data. A machine with a 
 | **That password was not right** | For the screen, read it again in the Force's Remote Screen settings. For the buttons, it is the root password, a different one. |
 | **This tablet is not on Wi-Fi** | Turn Wi-Fi on. The app never uses mobile data. |
 | **The connection dropped** | Wait a moment, it connects again by itself. |
+| **Sliding on a pad does nothing** | SurgeXXL 0.2.2 or later must be loaded in the project, and MPE turned on (SHIFT + left arrow). |
 | **The buttons stop when the PC version starts** | Only one of them can start the add-in at a time on a MockbaMod Force. Close the one you do not need. |
 
-## 10. Update or remove
+## 12. Update or remove
 
 - **Update:** install the newer APK over the old one. Your machines and passwords stay.
 - **Remove:** first use **Remove the controller from the Force** in the menu, if it is there. MPC restarts. Then uninstall the app on the tablet as usual.
